@@ -45,7 +45,7 @@ export default function MisLogros() {
       </Link>
       <h1 className="text-[22px] font-semibold mb-1">Mis Logros</h1>
       <p className="text-[#6B7280] text-[14px] mb-6">
-        Insignias que vas desbloqueando dentro de Club Machtia, calculadas con tu actividad real.
+        Insignias que vas desbloqueando dentro de Machtia, calculadas con tu actividad real.
       </p>
 
       <div className="flex flex-wrap gap-2 mb-6">

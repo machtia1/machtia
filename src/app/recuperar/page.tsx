@@ -37,7 +37,7 @@ export default function RecuperarPage() {
     <div className="min-h-screen bg-[#0A0E27] text-white flex items-center justify-center px-6">
       <div className="w-full max-w-md">
         <div className="flex items-center gap-2.5 mb-8 justify-center">
-          <img src="/brand/logo-lockup-white.png" alt="Club Machtia" className="h-8 w-auto" />
+          <img src="/brand/logo-lockup-white.png" alt="Machtia" className="h-8 w-auto" />
         </div>
 
         <div className="bg-white/[0.05] border border-white/10 rounded-2xl p-8">

@@ -145,7 +145,7 @@ export default function DatosBancarios({ conVolver = false }: { conVolver?: bool
       </p>
       <p className="flex items-start gap-2 text-[12px] text-[#166534] bg-[#E7F8EF] rounded-xl p-3 mb-5">
         <ShieldCheck size={15} className="shrink-0 mt-0.5" />
-        <span>Sus datos se almacenan cifrados y solo el Administrador de Club Machtia puede consultarlos para realizarle pagos.</span>
+        <span>Sus datos se almacenan cifrados y solo el Administrador de Machtia puede consultarlos para realizarle pagos.</span>
       </p>
 
       {/* Cuenta bancaria */}

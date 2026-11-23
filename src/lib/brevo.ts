@@ -34,7 +34,7 @@ export async function enviarCorreoBrevo({
   }
 
   const remitenteCorreo = process.env.BREVO_REMITENTE_CORREO ?? 'no-responder@machtiaeducacion.com';
-  const remitenteNombre = process.env.BREVO_REMITENTE_NOMBRE ?? 'Club Machtia';
+  const remitenteNombre = process.env.BREVO_REMITENTE_NOMBRE ?? 'Machtia';
 
   try {
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {

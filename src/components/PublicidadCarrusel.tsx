@@ -56,7 +56,7 @@ export default function PublicidadCarrusel() {
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `publicidad-club-machtia-${img.id}.${extension}`;
+      a.download = `publicidad-machtia-${img.id}.${extension}`;
       document.body.appendChild(a);
       a.click();
       a.remove();

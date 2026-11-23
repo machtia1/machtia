@@ -267,7 +267,7 @@ export default function RegistroCompleto({ token }: { token: string }) {
 
       <div className="relative max-w-xl mx-auto px-6 py-14">
         <div className="flex items-center gap-2.5 mb-8">
-          <img src="/brand/logo-lockup-white.png" alt="Club Machtia" className="h-7 w-auto" />
+          <img src="/brand/logo-lockup-white.png" alt="Machtia" className="h-7 w-auto" />
         </div>
 
         <p className="text-[11px] font-bold uppercase tracking-wide text-[#7dd3fc] mb-1.5">

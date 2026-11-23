@@ -85,13 +85,13 @@ export async function POST(request: Request) {
     const { enviado } = await enviarCorreoBrevo({
       destinatarioCorreo: correo,
       destinatarioNombre: nombre,
-      asunto: 'Confirma tu correo — Club Machtia',
+      asunto: 'Confirma tu correo — Machtia',
       htmlContenido: `
         <p>Hola ${nombre},</p>
         <p>${
           espacioProfesorId
-            ? 'Gracias por tu interés en ser Profesor/Facilitador en Club Machtia. Continúa con tu registro aquí:'
-            : 'Gracias por tu interés en Club Machtia. Confirma tu correo para continuar con tu registro:'
+            ? 'Gracias por tu interés en ser Profesor/Facilitador en Machtia. Continúa con tu registro aquí:'
+            : 'Gracias por tu interés en Machtia. Confirma tu correo para continuar con tu registro:'
         }</p>
         <p><a href="${linkConfirmacion}">${linkConfirmacion}</a></p>
       `,

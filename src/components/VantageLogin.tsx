@@ -69,10 +69,10 @@ export default function VantageLogin() {
 
       {/* ---------- HEADER ---------- */}
       <header className="header">
-        <a href="#" className="brand" aria-label="Club Machtia — inicio">
+        <a href="#" className="brand" aria-label="Machtia — inicio">
           <img
             src="/brand/logo-lockup-white.png"
-            alt="Club Machtia"
+            alt="Machtia"
             className="brand-logo"
             width={118}
             height={28}
@@ -131,7 +131,7 @@ export default function VantageLogin() {
           <div className="card-inner">
             <p className="card-eyebrow">Acceso seguro</p>
             <h2 className="card-title">Bienvenido de vuelta</h2>
-            <p className="card-subtitle">Continúa en tu cuenta Club Machtia.</p>
+            <p className="card-subtitle">Continúa en tu cuenta Machtia.</p>
 
             <form onSubmit={handleSubmit} className="card-form">
               <label className="field-label" htmlFor="emailField">

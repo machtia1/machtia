@@ -47,12 +47,12 @@ const FILTROS = [
 
 const PRESENTACION: Record<'CURSO' | 'TALLER', { titulo: string; texto: string }> = {
   CURSO: {
-    titulo: 'Cursos Club Machtia',
+    titulo: 'Cursos Machtia',
     texto:
       'Aprende a tu ritmo con cursos grabados por especialistas: emprendimiento, finanzas, marketing y más, pensados para impulsar tu negocio y tu desarrollo personal.',
   },
   TALLER: {
-    titulo: 'Talleres Club Machtia',
+    titulo: 'Talleres Machtia',
     texto:
       'Sesiones prácticas y en vivo con nuestros instructores — resuelve dudas en tiempo real y aplica lo aprendido desde el primer día.',
   },

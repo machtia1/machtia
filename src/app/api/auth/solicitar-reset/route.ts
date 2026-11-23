@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const { enviado } = await enviarCorreoBrevo({
       destinatarioCorreo: usuario.correo,
       destinatarioNombre: usuario.nombre,
-      asunto: 'Crea tu contraseña — Club Machtia',
+      asunto: 'Crea tu contraseña — Machtia',
       htmlContenido: `
         <p>Hola ${usuario.nombre},</p>
         <p>Da clic en el siguiente link para crear o restablecer tu contraseña:</p>

@@ -284,7 +284,7 @@ export default function Dashboard() {
         }`}
       >
         <div className="flex items-center justify-between px-2 pb-5">
-          <img src="/brand/logo-lockup-color.png" alt="Club Machtia" className="h-9 w-auto" />
+          <img src="/brand/logo-lockup-color.png" alt="Machtia" className="h-9 w-auto" />
           <button
             onClick={() => setSidebarOpen(false)}
             className="lg:hidden w-8 h-8 rounded-lg hover:bg-[#F4F6FB] flex items-center justify-center text-[#6B7280] shrink-0"
@@ -551,7 +551,7 @@ export default function Dashboard() {
         <div className="p-6 sm:p-8">
           <h1 className="text-[22px] font-semibold mb-1">Hola, {user.nombre} 👋</h1>
           <p className="text-[#6B7280] text-[14px] mb-6">
-            Consulta tu estado dentro de Club Machtia y comparte tu invitación.
+            Consulta tu estado dentro de Machtia y comparte tu invitación.
           </p>
 
           <div className="bg-white border border-[#E4E7EE] rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-4 mb-6">

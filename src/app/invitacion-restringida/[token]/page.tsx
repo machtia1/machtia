@@ -25,5 +25,5 @@ export default async function InvitacionRestringidaPage({
     );
   }
 
-  return <InvitacionLanding slotToken={params.token} invitadorNombre="Club Machtia" />;
+  return <InvitacionLanding slotToken={params.token} invitadorNombre="Machtia" />;
 }

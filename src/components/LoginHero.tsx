@@ -49,7 +49,7 @@ export default function LoginHero() {
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-[10px] bg-gradient-to-br from-cm-accent to-cm-primary" />
                 <span className="text-white text-[22px] font-semibold leading-tight">
-                  Club<br />Machtia
+                  Machtia
                 </span>
               </div>
             </Animate>
@@ -125,7 +125,7 @@ export default function LoginHero() {
 
             <Animate delay={450} direction="up">
               <p className="text-center text-white/40 text-[12px] mt-6">
-                Etapa 1 — Prototipo funcional · Club Machtia
+                Etapa 1 — Prototipo funcional · Machtia
               </p>
             </Animate>
           </div>
