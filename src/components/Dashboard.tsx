@@ -9,6 +9,7 @@ import {
   BookOpen,
   Bot,
   Briefcase,
+  Building2,
   CalendarDays,
   Check,
   CheckSquare,
@@ -28,8 +29,14 @@ import {
   Megaphone,
   Menu,
   Network,
-  Smartphone,
+  LifeBuoy,
+  Rocket,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  TrendingUp,
   Trophy,
+  Video,
   UserPlus,
   Users,
   Wrench,
@@ -37,23 +44,30 @@ import {
 } from 'lucide-react';
 import { useCountdown } from '@/lib/useCountdown';
 import LoadingLogo from './LoadingLogo';
-import PanelProfesor from './PanelProfesor';
+import {
+  CON_MI_OFICINA,
+  CON_PANEL_VENTAS,
+  derivarTipoCuenta,
+  type TipoCuenta,
+} from '@/lib/tipoCuenta';
 
 type Role = 'administrador' | 'profesor' | 'socio' | 'usuario' | 'asistente';
 
-const ROLE_LABELS: Record<Role, string> = {
+const TIPO_CUENTA_LABELS: Record<TipoCuenta, string> = {
   administrador: 'Administrador',
-  profesor: 'Profesor Facilitador',
-  socio: 'Socio',
-  usuario: 'Usuario · Plus',
-  asistente: 'Administrativo/Operativo',
+  profesor: 'Profesor',
+  asistente: 'Asistente',
+  asociado: 'Asociado',
+  plus: 'Plus',
+  profesional: 'Profesional',
+  usuario: 'Usuario',
 };
 
 const ROLE_NOTES: Record<Role, string> = {
   administrador:
     'Sesión de Administrador: acceso completo a datos, estadísticas, aprobación de registros y notificaciones directas.',
   profesor:
-    'Sesión de Profesor Facilitador: puedes subir material, editar evaluaciones y moderar el foro de tus cursos.',
+    'Sesión de Profesor: puedes tomar los cursos de la plataforma y administrar tus propios cursos desde el Panel del Profesor.',
   socio: 'Sesión de Socio: puedes crear cursos o talleres dentro de tus Espacios Reservados.',
   usuario:
     'Sesión de Usuario: la opción de crear cursos aparece visible pero permanecerá inactiva hasta diciembre de 2026.',
@@ -74,40 +88,83 @@ interface NavSection {
   children?: NavChild[];
 }
 
-const NAV_SECTIONS: NavSection[] = [
-  {
+const ph = (slug: string) => `/home/proximamente/${slug}`;
+
+/** Menú lateral. Mi Oficina solo aparece para quien tiene cuenta con oficina (ver CON_MI_OFICINA). */
+function construirMenu(tipo: TipoCuenta): NavSection[] {
+  const miOficina: NavSection = {
     label: 'Mi Oficina',
     icon: Briefcase,
     children: [
-      { label: 'Mi Suscripción', href: '/home/mi-oficina/suscripcion', icon: CreditCard },
+      { label: 'Mi Cuenta', href: '/home/mi-oficina/suscripcion', icon: CreditCard },
+      tipo === 'profesor'
+        ? { label: 'Mis Ganancias', href: '/home/panel-profesor?seccion=ganancias', icon: DollarSign }
+        : { label: 'Mis Ganancias', href: '/home/mi-oficina/ganancias', icon: DollarSign },
       { label: 'Mis Logros', href: '/home/mi-oficina/logros', icon: Trophy },
-      { label: 'Mis Ganancias', href: '/home/mi-oficina/ganancias', icon: DollarSign },
-      { label: 'Datos bancarios', href: '/home/mi-oficina/datos-bancarios', icon: Landmark },
+      { label: 'Datos de Pago', href: '/home/mi-oficina/datos-bancarios', icon: Landmark },
     ],
-  },
-  {
+  };
+  const red: NavSection = {
     label: 'Mi Red',
     icon: Users,
     children: [
       { label: 'Mis Referidos', href: '/home/mis-referidos', icon: UserPlus },
       { label: 'Mi Red 2x15', href: '/home/red-usuarios', icon: Network },
     ],
-  },
-  { label: 'Cursos', href: '/home/cursos', icon: BookOpen },
-  { label: 'Talleres', href: '/home/talleres', icon: Wrench },
-  { label: 'Publicidad', href: '/home/publicidad', icon: Image },
-  { label: 'Biblioteca Digital', href: '/home/proximamente/biblioteca-digital', icon: Library },
-  { label: 'Universidad Machtia®', href: '/home/proximamente/universidad-machtia', icon: GraduationCap },
-  { label: 'Eventos especiales', href: '/home/proximamente/eventos-especiales', icon: CalendarDays },
-  { label: 'SEP-Conocer', href: '/home/proximamente/sep-conocer', icon: Award },
-  { label: 'Romi®', href: '/home/proximamente/romi', icon: Bot },
-  { label: 'Servicios Digitales', href: '/home/proximamente/servicios-digitales', icon: Smartphone },
-  { label: 'Sorteos', href: '/home/proximamente/sorteos', icon: Gift },
-  { label: 'Fundación Machtia®', href: '/home/proximamente/fundacion-machtia', icon: HeartHandshake },
-  { label: 'Negocios y Alianzas', href: '/home/proximamente/negocios-alianzas', icon: Handshake },
-];
-
-
+  };
+  return [
+    ...(CON_MI_OFICINA.includes(tipo) ? [miOficina] : []),
+    ...(tipo === 'profesor'
+      ? [{ label: 'Panel del Profesor', href: '/home/panel-profesor', icon: GraduationCap } as NavSection]
+      : [red]),
+    { label: 'Cursos', href: '/home/cursos', icon: BookOpen },
+    { label: 'Cursos Especiales', href: '/home/cursos-especiales', icon: Sparkles },
+    { label: 'Talleres', href: '/home/talleres', icon: Wrench },
+    { label: 'Publicidad', href: '/home/publicidad', icon: Image },
+    {
+      label: 'Biblioteca Digital',
+      icon: Library,
+      children: [
+        { label: 'Recursos Nativos', href: ph('recursos-nativos'), icon: Library },
+        { label: 'Recursos Externos', href: ph('recursos-externos'), icon: Library },
+      ],
+    },
+    {
+      label: 'Eventos Especiales',
+      icon: CalendarDays,
+      children: [
+        { label: 'Seminarios Online', href: ph('seminarios-online'), icon: Video },
+        { label: 'Masterclass', href: ph('masterclass'), icon: Award },
+        { label: 'Cursos Presenciales', href: ph('cursos-presenciales'), icon: Building2 },
+      ],
+    },
+    {
+      label: 'Emprendimientos',
+      icon: Rocket,
+      children: [
+        { label: 'Negocios de la Comunidad', href: ph('negocios-comunidad'), icon: Store },
+        { label: 'Servicios de la Comunidad', href: ph('servicios-comunidad'), icon: Handshake },
+        { label: 'Bolsa de Trabajo', href: ph('bolsa-trabajo'), icon: Briefcase },
+      ],
+    },
+    { label: 'SEP-CONOCER', href: ph('sep-conocer'), icon: Award },
+    {
+      label: 'Educación Profesional',
+      icon: GraduationCap,
+      children: [
+        { label: 'Primaria', href: ph('primaria'), icon: GraduationCap },
+        { label: 'Secundaria', href: ph('secundaria'), icon: GraduationCap },
+        { label: 'Preparatoria', href: ph('preparatoria'), icon: GraduationCap },
+        { label: 'Licenciaturas', href: ph('licenciaturas'), icon: GraduationCap },
+      ],
+    },
+    { label: 'Machtia SupportMe', href: ph('machtia-supportme'), icon: LifeBuoy },
+    { label: 'Romi®', href: ph('romi'), icon: Bot },
+    { label: 'Promociones y Alianzas', href: ph('promociones-alianzas'), icon: TrendingUp },
+    { label: 'Sorteos', href: ph('sorteos'), icon: Gift },
+    { label: 'Fundación Machtia®', href: ph('fundacion-machtia'), icon: HeartHandshake },
+  ];
+}
 
 interface SessionUser {
   id: string;
@@ -115,6 +172,7 @@ interface SessionUser {
   apellido: string;
   correo: string;
   rol: 'ADMINISTRADOR' | 'PROFESOR_FACILITADOR' | 'SOCIO' | 'USUARIO' | 'ASISTENTE_ADMINISTRATIVO';
+  suscripcion?: string | null;
   linkInvitacion: string;
   fotoPerfilUrl: string | null;
 }
@@ -255,12 +313,13 @@ export default function Dashboard() {
     return null;
   }
 
-  // El Profesor/Facilitador tiene su propio panel, sin Red ni regalías.
-  if (user.rol === 'PROFESOR_FACILITADOR') {
-    return <PanelProfesor user={user} />;
-  }
-
+  // El Profesor ve la misma interfaz que un Afiliado pero sin Red ni invitaciones;
+  // sus herramientas de profesor están en "Panel del Profesor".
   const role = mapRol(user.rol);
+  const tipoCuenta = derivarTipoCuenta(user.rol, user.suscripcion);
+  const menu = construirMenu(tipoCuenta);
+  const veRed = role !== 'profesor';
+  const vePanelVentas = CON_PANEL_VENTAS.includes(tipoCuenta);
   const nombreCompleto = `${user.nombre} ${user.apellido}`;
   const primeraLetra = user.nombre.charAt(0).toUpperCase();
   const linkInvitacion = `machtiaeducacion.com/invitacion/${user.linkInvitacion}`;
@@ -297,7 +356,7 @@ export default function Dashboard() {
         <div className="bg-[#F4F6FB] rounded-[10px] px-3 py-2.5 mb-4 min-w-0">
           <div className="text-[13px] font-semibold truncate">{nombreCompleto}</div>
           <div className="text-[11px] font-bold text-cm-primary uppercase tracking-wide truncate">
-            {ROLE_LABELS[role]}
+            {TIPO_CUENTA_LABELS[tipoCuenta]}
           </div>
         </div>
 
@@ -307,7 +366,7 @@ export default function Dashboard() {
             Inicio
           </a>
 
-          {NAV_SECTIONS.map((section) =>
+          {menu.map((section) =>
             section.href ? (
               <Link
                 key={section.label}
@@ -429,11 +488,6 @@ export default function Dashboard() {
               Anuncios
             </Link>
           )}
-          {(role === 'profesor' || role === 'socio') && (
-            <a className="rounded-lg hover:bg-[#F4F6FB] text-[14px] font-medium px-3 py-2.5">
-              Crear contenido
-            </a>
-          )}
         </nav>
       </aside>
 
@@ -444,8 +498,14 @@ export default function Dashboard() {
             <button className="lg:hidden" onClick={() => setSidebarOpen((v) => !v)}>
               <Menu size={20} />
             </button>
-            <Link href="/home/mi-oficina/ganancias" className="text-[14px] font-semibold text-cm-primary hidden md:block">Mis Ganancias</Link>
-            <a className="text-[14px] font-semibold hidden md:block">Tienda</a>
+            <Link href="/home/tienda-online" className="text-[14px] font-semibold text-cm-primary hidden md:flex items-center gap-1.5">
+              <ShoppingBag size={15} /> Tienda Online
+            </Link>
+            {vePanelVentas && (
+              <Link href="/home/panel-ventas" className="text-[14px] font-semibold hidden md:flex items-center gap-1.5">
+                <TrendingUp size={15} /> Panel de Ventas
+              </Link>
+            )}
           </div>
 
           <Link
@@ -534,12 +594,14 @@ export default function Dashboard() {
         </header>
 
         <div className="flex md:hidden items-center gap-2 overflow-x-auto no-scrollbar px-4 py-2 bg-white border-b border-[#E4E7EE] sticky top-16 z-10">
-          <Link href="/home/mi-oficina/ganancias" className="shrink-0 text-[13px] font-semibold text-cm-primary bg-[#ECECFF] px-3.5 py-1.5 rounded-full whitespace-nowrap">
-            Mis Ganancias
+          <Link href="/home/tienda-online" className="shrink-0 text-[13px] font-semibold text-cm-primary bg-[#ECECFF] px-3.5 py-1.5 rounded-full whitespace-nowrap">
+            Tienda Online
           </Link>
-          <a className="shrink-0 text-[13px] font-semibold bg-[#F4F6FB] border border-[#E4E7EE] px-3.5 py-1.5 rounded-full whitespace-nowrap">
-            Tienda
-          </a>
+          {vePanelVentas && (
+            <Link href="/home/panel-ventas" className="shrink-0 text-[13px] font-semibold bg-[#F4F6FB] border border-[#E4E7EE] px-3.5 py-1.5 rounded-full whitespace-nowrap">
+              Panel de Ventas
+            </Link>
+          )}
           <Link
             href="/home/campana-lanzamiento"
             className="shrink-0 flex items-center gap-1.5 bg-gradient-to-r from-cm-primary to-cm-accent text-white text-[12px] font-semibold px-3.5 py-1.5 rounded-full whitespace-nowrap"
@@ -551,9 +613,10 @@ export default function Dashboard() {
         <div className="p-6 sm:p-8">
           <h1 className="text-[22px] font-semibold mb-1">Hola, {user.nombre} 👋</h1>
           <p className="text-[#6B7280] text-[14px] mb-6">
-            Consulta tu estado dentro de Machtia y comparte tu invitación.
+            {veRed ? 'Consulta tu estado dentro de Machtia y comparte tu invitación.' : 'Bienvenido a Machtia. Aquí tienes tus anuncios y avisos.'}
           </p>
 
+          {veRed && (
           <div className="bg-white border border-[#E4E7EE] rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-4 mb-6">
             <div className="min-w-0">
               <div className="text-[11px] font-bold text-[#6B7280] uppercase tracking-wide mb-1">
@@ -575,6 +638,7 @@ export default function Dashboard() {
               {linkCopiado ? 'Copiado' : 'Copiar enlace'}
             </button>
           </div>
+          )}
 
           <div className="grid lg:grid-cols-[2fr_1fr] gap-5">
             <div className="bg-white border border-[#E4E7EE] rounded-2xl p-5">

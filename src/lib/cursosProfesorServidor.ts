@@ -1,7 +1,47 @@
 import { cookies } from 'next/headers';
 import { verifySession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import type { CursoPayload } from '@/lib/cursosProfesor';
+import { MAX_PORTADA_BYTES, PORTADA_ALTO, PORTADA_ANCHO, type CursoPayload } from '@/lib/cursosProfesor';
+
+const FIRMA_PNG = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+/** Lee ancho/alto de un PNG a partir de sus primeros bytes (cabecera IHDR). */
+export function leerDimensionesPng(b: Uint8Array): { ancho: number; alto: number } | 'no-png' | null {
+  if (b.length < 8) return null;
+  for (let i = 0; i < 8; i++) if (b[i] !== FIRMA_PNG[i]) return 'no-png';
+  if (b.length < 24) return null;
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  return { ancho: v.getUint32(16), alto: v.getUint32(20) };
+}
+
+/**
+ * Revisa en el servidor que la portada sea PNG de 1920×1080 (y ≤ 5 MB cuando
+ * se puede saber). Si el archivo no se puede leer en este momento no se
+ * bloquea el guardado: el navegador ya lo validó antes de subirlo.
+ * Devuelve un mensaje de error o null.
+ */
+export async function revisarPortada(url: string): Promise<string | null> {
+  if (!url) return null;
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 5000);
+    const res = await fetch(url, { headers: { Range: 'bytes=0-31' }, signal: ctl.signal });
+    clearTimeout(t);
+    if (!res.ok && res.status !== 206) return null;
+    const total = Number((res.headers.get('content-range') ?? '').split('/')[1]);
+    if (Number.isFinite(total) && total > MAX_PORTADA_BYTES) return 'La portada pesa más de 5 MB.';
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    const dim = leerDimensionesPng(bytes);
+    if (dim === null) return null;
+    if (dim === 'no-png') return 'La portada debe ser una imagen PNG.';
+    if (dim.ancho !== PORTADA_ANCHO || dim.alto !== PORTADA_ALTO) {
+      return `La portada debe medir exactamente ${PORTADA_ANCHO}×${PORTADA_ALTO} px (la tuya mide ${dim.ancho}×${dim.alto}).`;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 /** Sesión del Profesor/Facilitador actual (o null si no lo es). */
 export function sesionProfesor() {
@@ -24,11 +64,11 @@ export async function guardarCursoProfesor(
 ): Promise<{ id: string; publicado: boolean } | null> {
   const instructor = await prisma.instructor.findUnique({ where: { usuarioId: autorId } });
 
-  let existente: { id: string; autorId: string | null; ocultoPorAdmin: boolean; borrador: boolean } | null = null;
+  let existente: { id: string; autorId: string | null; ocultoPorAdmin: boolean; borrador: boolean; modalidad: string } | null = null;
   if (cursoId) {
     existente = await prisma.curso.findUnique({
       where: { id: cursoId },
-      select: { id: true, autorId: true, ocultoPorAdmin: true, borrador: true },
+      select: { id: true, autorId: true, ocultoPorAdmin: true, borrador: true, modalidad: true },
     });
     if (!existente || existente.autorId !== autorId) return null;
   }
@@ -49,6 +89,11 @@ export async function guardarCursoProfesor(
     calificacionMinima: datos.calificacionMinima,
     calificacionMaxima: datos.calificacionMaxima,
     permiteArchivos: datos.permiteArchivos,
+    // La modalidad se elige al crear el curso y ya no cambia.
+    modalidad: (existente ? existente.modalidad : datos.modalidad) as 'PLATAFORMA' | 'ESPECIAL',
+    estadoCurso: datos.estadoCurso,
+    precio: datos.precio,
+    trailerUrl: datos.trailerUrl || null,
     borrador: !publicable,
     activo: publicado,
     instructorId: instructor?.id ?? null,
@@ -126,8 +171,13 @@ export async function leerCursoProfesor(autorId: string, cursoId: string) {
     id: curso.id,
     publicado: curso.activo,
     borrador: curso.borrador,
+    modalidadFija: true,
     ocultoPorAdmin: curso.ocultoPorAdmin,
     datos: {
+      modalidad: curso.modalidad,
+      estadoCurso: curso.estadoCurso,
+      precio: curso.precio === null ? null : Number(curso.precio),
+      trailerUrl: curso.trailerUrl ?? '',
       titulo: curso.titulo,
       categoria: curso.categoria,
       tema: curso.descripcionBreve,

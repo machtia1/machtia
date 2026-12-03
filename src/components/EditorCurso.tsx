@@ -4,8 +4,11 @@ import { useEffect, useState } from 'react';
 import LoadingLogo from './LoadingLogo';
 import SubirArchivo from './SubirArchivo';
 import { duracionVideoMinutos, formatearMB } from '@/lib/subidaDirecta';
+import { MONEDA_CURSOS } from '@/lib/preciosCursos';
 import {
   CATEGORIAS,
+  PORTADA_ALTO,
+  PORTADA_ANCHO,
   MAX_MODULOS,
   MAX_OPCIONES,
   MAX_PREGUNTAS,
@@ -38,13 +41,16 @@ export default function EditorCurso({
   userId,
   cursoId,
   alCerrar,
+  modalidadInicial = 'PLATAFORMA',
 }: {
   userId: string;
   cursoId: string | null;
   alCerrar: () => void;
+  /** Modalidad con la que se crea un curso nuevo (viene de la pestaña desde donde se pulsó "Crear"). */
+  modalidadInicial?: 'PLATAFORMA' | 'ESPECIAL';
 }) {
   const [id, setId] = useState<string | null>(cursoId);
-  const [datos, setDatos] = useState<CursoPayload>(cursoVacio());
+  const [datos, setDatos] = useState<CursoPayload>({ ...cursoVacio(), modalidad: modalidadInicial });
   const [cargando, setCargando] = useState(!!cursoId);
   const [guardando, setGuardando] = useState(false);
   const [errores, setErrores] = useState<string[]>([]);
@@ -163,7 +169,9 @@ export default function EditorCurso({
           }`}
         >
           {resultado.publicado
-            ? '✅ Curso guardado y publicado: ya aparece en la sección Cursos.'
+            ? datos.modalidad === 'ESPECIAL'
+            ? '✅ Curso guardado y publicado: ya aparece en Cursos Especiales.'
+            : '✅ Curso guardado y publicado: ya aparece en la sección Cursos.'
             : resultado.oculto
             ? 'Curso guardado, pero un administrador lo tiene oculto por ahora.'
             : `Curso guardado como borrador. Para publicarlo falta: ${resultado.faltan.join(', ')}.`}
@@ -177,15 +185,28 @@ export default function EditorCurso({
 
       <Tarjeta titulo="1. Datos del curso">
         <div className="flex flex-col gap-4">
-          <SubirArchivo
-            tipo="imagen"
-            userId={userId}
-            etiqueta="Foto de portada"
-            textoBoton="Subir portada"
-            accept="image/jpeg,image/png,image/webp"
-            actual={datos.portadaUrl ? 'Portada cargada' : undefined}
-            alSubir={(url) => cambiar({ portadaUrl: url })}
-          />
+          <div className="rounded-xl bg-[#F4F6FB] border border-[#E4E7EE] px-4 py-3 text-[12.5px] text-[#4B5563]">
+            <p className="font-semibold text-[#1C1E2B] mb-0.5">
+              {datos.modalidad === 'ESPECIAL' ? 'Curso especial' : 'Curso de plataforma'}
+            </p>
+            {datos.modalidad === 'ESPECIAL'
+              ? 'Se vende por separado en la sección Cursos Especiales. El precio siempre es visible para todos.'
+              : 'Está incluido en la plataforma. Su precio solo lo ven las cuentas tipo Usuario.'}
+          </div>
+          <div>
+            <SubirArchivo
+              tipo="portada"
+              userId={userId}
+              etiqueta={`Portada del curso (PNG de ${PORTADA_ANCHO}×${PORTADA_ALTO} px, máximo 5 MB)`}
+              textoBoton="Subir portada"
+              accept="image/png"
+              actual={datos.portadaUrl ? 'Portada cargada' : undefined}
+              alSubir={(url) => cambiar({ portadaUrl: url })}
+            />
+            <p className="text-[11.5px] text-[#6B7280] mt-1.5">
+              Es obligatoria para publicar. Si la imagen no mide exactamente {PORTADA_ANCHO}×{PORTADA_ALTO} px no se aceptará.
+            </p>
+          </div>
           {datos.portadaUrl && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={datos.portadaUrl} alt="Portada" className="w-full max-w-xs aspect-video object-cover rounded-xl border border-[#E4E7EE]" />
@@ -204,7 +225,7 @@ export default function EditorCurso({
               </select>
             </div>
             <div>
-              <label htmlFor="curso-horas" className={etiquetaCss}>Horas del curso</label>
+              <label htmlFor="curso-horas" className={etiquetaCss}>Duración total del curso (horas)</label>
               <input
                 id="curso-horas"
                 type="number"
@@ -224,6 +245,62 @@ export default function EditorCurso({
             <label htmlFor="curso-temario" className={etiquetaCss}>Temario (opcional)</label>
             <textarea id="curso-temario" value={datos.temario} onChange={(e) => cambiar({ temario: e.target.value })} rows={4} maxLength={4000} placeholder="Lista de lo que se verá en el curso" className={campo} />
           </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="curso-estado" className={etiquetaCss}>Estado del curso</label>
+              <select
+                id="curso-estado"
+                value={datos.estadoCurso}
+                onChange={(e) => cambiar({ estadoCurso: e.target.value as 'ACTIVO' | 'PROXIMAMENTE' })}
+                className={campo}
+              >
+                <option value="ACTIVO">Activo — el material ya está listo</option>
+                <option value="PROXIMAMENTE">Próximamente — aún lo estoy produciendo</option>
+              </select>
+              <p className="text-[11.5px] text-[#6B7280] mt-1.5">
+                {datos.estadoCurso === 'PROXIMAMENTE'
+                  ? 'Se anuncia con su portada, temario y tráiler, pero nadie puede cursarlo todavía.'
+                  : 'Para publicarlo necesita el video de cada módulo.'}
+              </p>
+            </div>
+            <div>
+              <label htmlFor="curso-precio" className={etiquetaCss}>
+                {datos.modalidad === 'ESPECIAL' ? `Precio sugerido (${MONEDA_CURSOS})` : `Precio (${MONEDA_CURSOS}, opcional)`}
+              </label>
+              <input
+                id="curso-precio"
+                type="number"
+                min={0}
+                step={0.01}
+                inputMode="decimal"
+                value={datos.precio === null || !Number.isFinite(datos.precio) ? '' : datos.precio}
+                onChange={(e) => cambiar({ precio: e.target.value === '' ? null : Number(e.target.value) })}
+                className={campo}
+              />
+              <p className="text-[11.5px] text-[#6B7280] mt-1.5">Puedes cambiarlo cuando quieras desde Mis Cursos.</p>
+            </div>
+          </div>
+          {datos.modalidad === 'ESPECIAL' && (
+            <div role="note" className="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-4 py-3 text-[13px]">
+              <p className="font-semibold mb-0.5">Importante sobre el precio</p>
+              Del precio de un curso especial te corresponde el <strong>100%</strong>. Define un precio razonable y atractivo:
+              los Afiliados lo venderán más fácilmente si es accesible.
+            </div>
+          )}
+          <SubirArchivo
+            tipo="video"
+            userId={userId}
+            etiqueta="Tráiler del curso (opcional, MP4 hasta 200 MB)"
+            textoBoton="Subir tráiler"
+            accept="video/mp4"
+            actual={datos.trailerUrl ? 'Tráiler cargado' : undefined}
+            alSubir={(url) => cambiar({ trailerUrl: url })}
+          />
+          {datos.trailerUrl && (
+            <button type="button" onClick={() => cambiar({ trailerUrl: '' })} className="self-start text-[12.5px] font-semibold text-red-600">
+              Quitar tráiler
+            </button>
+          )}
         </div>
       </Tarjeta>
 
@@ -231,7 +308,7 @@ export default function EditorCurso({
         <div className="mb-4 max-w-[220px]">
           <label htmlFor="curso-num-modulos" className={etiquetaCss}>Número de módulos</label>
           <select id="curso-num-modulos" value={datos.modulos.length} onChange={(e) => ajustarNumModulos(Number(e.target.value))} className={campo}>
-            {Array.from({ length: MAX_MODULOS }, (_, k) => k + 1).map((n) => (
+            {Array.from({ length: MAX_MODULOS + 1 }, (_, k) => k).filter((n) => n >= (datos.estadoCurso === 'PROXIMAMENTE' ? 0 : 1)).map((n) => (
               <option key={n} value={n}>{n}</option>
             ))}
           </select>
@@ -379,7 +456,8 @@ export default function EditorCurso({
           {guardando ? 'Guardando...' : 'Guardar curso'}
         </button>
         <p className="text-[12px] text-[#6B7280]">
-          Si el curso tiene portada y el video de todos sus módulos, se publica solo al guardarlo.
+          Se publica solo al guardarlo si tiene portada, título y duración
+          {datos.estadoCurso === 'ACTIVO' ? ' y el video de todos sus módulos' : ' (en Próximamente no hace falta el material)'}.
         </p>
       </div>
     </div>

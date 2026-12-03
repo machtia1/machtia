@@ -22,6 +22,7 @@ export async function GET() {
       apellido: true,
       correo: true,
       rol: true,
+      suscripcion: true,
       status: true,
       linkInvitacion: true,
       fotoPerfilUrl: true,

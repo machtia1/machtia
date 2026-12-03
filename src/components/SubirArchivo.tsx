@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useRef, useState } from 'react';
-import { revisarArchivo, subirDirecto, type TipoSubida } from '@/lib/subidaDirecta';
+import { revisarArchivo, revisarMedidasPortada, subirDirecto, type TipoSubida } from '@/lib/subidaDirecta';
 
 interface Props {
   tipo: TipoSubida;
@@ -31,6 +31,14 @@ export default function SubirArchivo({ tipo, userId, etiqueta, textoBoton, accep
       setError(problema);
       e.target.value = '';
       return;
+    }
+    if (tipo === 'portada') {
+      const medidas = await revisarMedidasPortada(archivo);
+      if (medidas) {
+        setError(medidas);
+        e.target.value = '';
+        return;
+      }
     }
     setProgreso(0);
     try {

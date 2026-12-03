@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { calcularAcceso } from '@/lib/accesoCursos';
+import { MONEDA_CURSOS } from '@/lib/preciosCursos';
+import { VE_PRECIO_PLATAFORMA, derivarTipoCuenta } from '@/lib/tipoCuenta';
 
 /** Detalle de un curso/taller: lecciones + tu inscripción/avance si ya iniciaste sesión. */
 export async function GET(_request: Request, { params }: { params: { id: string } }) {
@@ -53,14 +56,36 @@ export async function GET(_request: Request, { params }: { params: { id: string 
 
   // Examen por módulo: solo si algún módulo tiene preguntas (cursos de
   // profesores). Los cursos anteriores siguen con la evaluación general.
+  const acc = await calcularAcceso(curso.id, session);
+  // Precio: en cursos especiales siempre; en los de plataforma solo para la cuenta "Usuario"
+  // (y para el dueño/administrador, que lo administran).
+  let tipoCuenta: ReturnType<typeof derivarTipoCuenta> | null = null;
+  if (session) {
+    const u = await prisma.user.findUnique({ where: { id: session.userId }, select: { rol: true, suscripcion: true } });
+    tipoCuenta = derivarTipoCuenta(u?.rol ?? session.rol, u?.suscripcion ?? null);
+  }
+  const precioNumero = curso.precio === null ? null : Number(curso.precio);
+  const precioVisible =
+    precioNumero !== null && (curso.modalidad === 'ESPECIAL' || acc.esDuenoOAdmin || (tipoCuenta !== null && VE_PRECIO_PLATAFORMA.includes(tipoCuenta)))
+      ? precioNumero
+      : null;
+
   const usaExamenes = curso.lecciones.some((l) => l._count.preguntas > 0);
-  const { archivos, ...resto } = curso;
+  const { archivos, precio: _precio, ...resto } = curso;
 
   return NextResponse.json({
     curso: {
       ...resto,
-      lecciones: curso.lecciones.map(({ _count, ...l }) => ({ ...l, numPreguntas: _count.preguntas })),
+      // Sin acceso (Próximamente o especial sin comprar) no se entrega la URL de los videos.
+      lecciones: curso.lecciones.map(({ _count, ...l }) => ({
+        ...l,
+        contenidoUrl: acc.acceso ? l.contenidoUrl : null,
+        numPreguntas: _count.preguntas,
+      })),
+      precio: precioVisible,
+      moneda: MONEDA_CURSOS,
     },
+    acceso: { permitido: acc.acceso, motivo: acc.motivo, comprado: acc.comprado },
     inscripcion,
     examenes: usaExamenes
       ? {
@@ -71,6 +96,6 @@ export async function GET(_request: Request, { params }: { params: { id: string 
         }
       : null,
     // Archivos adicionales: solo para alumnos inscritos.
-    archivos: inscripcion && curso.permiteArchivos ? archivos.map((a) => ({ id: a.id, nombre: a.nombre, url: a.url, tamano: a.tamano })) : [],
+    archivos: acc.acceso && inscripcion && curso.permiteArchivos ? archivos.map((a) => ({ id: a.id, nombre: a.nombre, url: a.url, tamano: a.tamano })) : [],
   });
 }

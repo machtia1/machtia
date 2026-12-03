@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { validarCurso } from '@/lib/cursosProfesor';
-import { guardarCursoProfesor, leerCursoProfesor, sesionProfesor } from '@/lib/cursosProfesorServidor';
+import { guardarCursoProfesor, revisarPortada, leerCursoProfesor, sesionProfesor } from '@/lib/cursosProfesorServidor';
 
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const sesion = sesionProfesor();
@@ -18,6 +18,9 @@ export async function PUT(request: Request, { params }: { params: { id: string }
   const cuerpo = await request.json().catch(() => null);
   const { errores, publicable, limpio } = validarCurso(cuerpo);
   if (!limpio) return NextResponse.json({ error: errores[0], errores }, { status: 400 });
+
+  const errPortada = await revisarPortada(limpio.portadaUrl);
+  if (errPortada) return NextResponse.json({ error: errPortada, errores: [errPortada] }, { status: 400 });
 
   const r = await guardarCursoProfesor(sesion.userId, params.id, limpio, publicable);
   if (!r) return NextResponse.json({ error: 'Curso no encontrado' }, { status: 404 });

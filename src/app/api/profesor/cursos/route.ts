@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { validarCurso } from '@/lib/cursosProfesor';
-import { guardarCursoProfesor, sesionProfesor } from '@/lib/cursosProfesorServidor';
+import { guardarCursoProfesor, revisarPortada, sesionProfesor } from '@/lib/cursosProfesorServidor';
 
 /** Lista los cursos del profesor. */
 export async function GET() {
@@ -17,13 +17,16 @@ export async function GET() {
       portadaUrl: true,
       categoria: true,
       horas: true,
+      modalidad: true,
+      estadoCurso: true,
+      precio: true,
       activo: true,
       borrador: true,
       ocultoPorAdmin: true,
       _count: { select: { lecciones: true, inscripciones: true } },
     },
   });
-  return NextResponse.json({ cursos });
+  return NextResponse.json({ cursos: cursos.map((c) => ({ ...c, precio: c.precio === null ? null : Number(c.precio) })) });
 }
 
 /** Crea un curso nuevo (se publica solo si ya está completo). */
@@ -34,6 +37,9 @@ export async function POST(request: Request) {
   const cuerpo = await request.json().catch(() => null);
   const { errores, publicable, limpio } = validarCurso(cuerpo);
   if (!limpio) return NextResponse.json({ error: errores[0], errores }, { status: 400 });
+
+  const errPortada = await revisarPortada(limpio.portadaUrl);
+  if (errPortada) return NextResponse.json({ error: errPortada, errores: [errPortada] }, { status: 400 });
 
   const r = await guardarCursoProfesor(sesion.userId, null, limpio, publicable);
   return NextResponse.json({ ok: true, id: r!.id, publicado: r!.publicado });

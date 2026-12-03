@@ -1,11 +1,12 @@
 import { upload } from '@vercel/blob/client';
-import { MAX_VIDEO_BYTES } from '@/lib/cursosProfesor';
+import { MAX_PORTADA_BYTES, MAX_VIDEO_BYTES, PORTADA_ALTO, PORTADA_ANCHO } from '@/lib/cursosProfesor';
 
-export type TipoSubida = 'video' | 'imagen' | 'archivo';
+export type TipoSubida = 'video' | 'imagen' | 'archivo' | 'portada';
 
 const LIMITES: Record<TipoSubida, number> = {
   video: MAX_VIDEO_BYTES,
   imagen: 8 * 1024 * 1024,
+  portada: MAX_PORTADA_BYTES,
   archivo: 50 * 1024 * 1024,
 };
 
@@ -16,6 +17,7 @@ export function formatearMB(bytes: number): string {
 /** Revisa el archivo antes de subirlo; devuelve un mensaje de error o null si está bien. */
 export function revisarArchivo(file: File, tipo: TipoSubida): string | null {
   if (tipo === 'video' && file.type !== 'video/mp4') return 'El video debe ser un archivo MP4.';
+  if (tipo === 'portada' && file.type !== 'image/png') return 'La portada debe ser una imagen PNG.';
   if (tipo === 'imagen' && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
     return 'La imagen debe ser JPG, PNG o WEBP.';
   }
@@ -66,5 +68,26 @@ export function duracionVideoMinutos(file: File): Promise<number> {
     v.onloadedmetadata = () => fin(Number.isFinite(v.duration) && v.duration > 0 ? Math.max(1, Math.ceil(v.duration / 60)) : 5);
     v.onerror = () => fin(5);
     v.src = url;
+  });
+}
+
+/** Revisa que la portada mida exactamente 1920×1080 px. Devuelve un mensaje de error o null. */
+export function revisarMedidasPortada(file: File): Promise<string | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      resolve(
+        img.naturalWidth === PORTADA_ANCHO && img.naturalHeight === PORTADA_ALTO
+          ? null
+          : `La portada debe medir exactamente ${PORTADA_ANCHO}×${PORTADA_ALTO} px. La imagen que elegiste mide ${img.naturalWidth}×${img.naturalHeight} px.`
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve('No se pudo leer la imagen. Usa un PNG válido de 1920×1080 px.');
+    };
+    img.src = url;
   });
 }

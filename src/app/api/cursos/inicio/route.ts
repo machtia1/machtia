@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { verifySession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { aplicarVisibilidadPrecio, sesionConTipoCuenta } from '@/lib/tipoCuentaServidor';
 
 const TARJETA_SELECT = {
   id: true,
@@ -14,6 +13,9 @@ const TARJETA_SELECT = {
   calificacionPromedio: true,
   numCalificaciones: true,
   instructor: { select: { nombre: true } },
+  estadoCurso: true,
+  modalidad: true,
+  precio: true,
   _count: { select: { lecciones: true } },
 } as const;
 
@@ -24,8 +26,7 @@ const TARJETA_SELECT = {
  * nuevos, cortos, especiales, instructores y próximos eventos.
  */
 export async function GET(request: Request) {
-  const token = cookies().get('session')?.value;
-  const session = token ? verifySession(token) : null;
+  const { session, tipoCuenta } = await sesionConTipoCuenta();
 
   const { searchParams } = new URL(request.url);
   const tipo = searchParams.get('tipo') === 'TALLER' ? 'TALLER' : 'CURSO';
@@ -33,25 +34,25 @@ export async function GET(request: Request) {
   const [destacados, nuevos, cortos, especiales, rutas, instructores, eventos, enProgreso] =
     await Promise.all([
       prisma.curso.findMany({
-        where: { tipo, activo: true },
+        where: { tipo, activo: true, modalidad: 'PLATAFORMA' },
         orderBy: { calificacionPromedio: 'desc' },
         take: 12,
         select: TARJETA_SELECT,
       }),
       prisma.curso.findMany({
-        where: { tipo, activo: true, esNuevo: true },
+        where: { tipo, activo: true, modalidad: 'PLATAFORMA', esNuevo: true },
         orderBy: { creadoEn: 'desc' },
         take: 10,
         select: TARJETA_SELECT,
       }),
       prisma.curso.findMany({
-        where: { tipo, activo: true, esCorto: true },
+        where: { tipo, activo: true, modalidad: 'PLATAFORMA', esCorto: true },
         orderBy: { creadoEn: 'desc' },
         take: 10,
         select: TARJETA_SELECT,
       }),
       prisma.curso.findMany({
-        where: { tipo, activo: true, esEspecial: true },
+        where: { tipo, activo: true, modalidad: 'PLATAFORMA', esEspecial: true },
         orderBy: { creadoEn: 'desc' },
         take: 10,
         select: TARJETA_SELECT,
@@ -60,7 +61,7 @@ export async function GET(request: Request) {
         orderBy: { creadoEn: 'asc' },
         include: {
           cursos: {
-            where: { activo: true },
+            where: { activo: true, modalidad: 'PLATAFORMA' },
             orderBy: { ordenEnRuta: 'asc' },
             select: TARJETA_SELECT,
           },
@@ -96,11 +97,11 @@ export async function GET(request: Request) {
     ]);
 
   return NextResponse.json({
-    enProgreso: enProgreso.map((i) => ({ ...i.curso, progreso: i.progreso })),
-    destacados,
-    nuevos,
-    cortos,
-    especiales,
+    enProgreso: enProgreso.map((i) => ({ ...aplicarVisibilidadPrecio([i.curso], tipoCuenta)[0], progreso: i.progreso })),
+    destacados: aplicarVisibilidadPrecio(destacados, tipoCuenta),
+    nuevos: aplicarVisibilidadPrecio(nuevos, tipoCuenta),
+    cortos: aplicarVisibilidadPrecio(cortos, tipoCuenta),
+    especiales: aplicarVisibilidadPrecio(especiales, tipoCuenta),
     rutas: rutas.map((r) => ({
       id: r.id,
       titulo: r.titulo,
@@ -109,7 +110,7 @@ export async function GET(request: Request) {
       color: r.color,
       numCursos: r.cursos.length,
       horasTotales: Math.round(r.cursos.reduce((s, c) => s + c.duracionMinutos, 0) / 60),
-      cursos: r.cursos,
+      cursos: aplicarVisibilidadPrecio(r.cursos, tipoCuenta),
     })),
     instructores: instructores.map((i) => ({
       id: i.id,

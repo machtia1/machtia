@@ -1,3 +1,4 @@
+import { leerPrecio } from '@/lib/preciosCursos';
 /**
  * Datos y validación de los cursos que crea un Profesor/Facilitador.
  * Se usa tanto en el navegador (editor) como en el servidor (API), para que
@@ -45,7 +46,20 @@ export interface ArchivoPayload {
   tamano: number;
 }
 
+export type ModalidadPayload = 'PLATAFORMA' | 'ESPECIAL';
+export type EstadoCursoPayload = 'ACTIVO' | 'PROXIMAMENTE';
+
+/** La portada debe ser PNG de exactamente 1920 × 1080 px y pesar máximo 5 MB. */
+export const PORTADA_ANCHO = 1920;
+export const PORTADA_ALTO = 1080;
+export const MAX_PORTADA_BYTES = 5 * 1024 * 1024;
+
 export interface CursoPayload {
+  modalidad: ModalidadPayload;
+  estadoCurso: EstadoCursoPayload;
+  /** Precio (plataforma) o precio sugerido (especial). null = sin precio. */
+  precio: number | null;
+  trailerUrl: string;
   titulo: string;
   categoria: string;
   tema: string;
@@ -68,6 +82,10 @@ export interface PerfilPayload {
 
 export function cursoVacio(): CursoPayload {
   return {
+    modalidad: 'PLATAFORMA',
+    estadoCurso: 'ACTIVO',
+    precio: null,
+    trailerUrl: '',
     titulo: '',
     categoria: 'NEGOCIOS',
     tema: '',
@@ -116,6 +134,15 @@ export function validarCurso(entrada: unknown): ResultadoValidacion {
   const calMin = entero(p.calificacionMinima);
   const calMax = entero(p.calificacionMaxima);
 
+  const modalidad: ModalidadPayload = p.modalidad === 'ESPECIAL' ? 'ESPECIAL' : 'PLATAFORMA';
+  const estadoCurso: EstadoCursoPayload = p.estadoCurso === 'PROXIMAMENTE' ? 'PROXIMAMENTE' : 'ACTIVO';
+  const precio = leerPrecio(p.precio);
+  const trailerUrl = esUrlHttps(p.trailerUrl) ? p.trailerUrl : '';
+  if (Number.isNaN(precio)) errores.push('El precio debe ser un número válido (0 o mayor).');
+  if (modalidad === 'ESPECIAL' && (precio === null || Number.isNaN(precio) || precio <= 0)) {
+    if (!Number.isNaN(precio)) errores.push('Un curso especial necesita un precio sugerido mayor a 0.');
+  }
+
   if (!titulo) errores.push('Escribe el título del curso.');
   if (!CATEGORIAS.some((c) => c.valor === categoria)) errores.push('Elige la categoría del curso.');
   if (!tema) errores.push('Escribe el tema del curso.');
@@ -125,7 +152,7 @@ export function validarCurso(entrada: unknown): ResultadoValidacion {
   }
 
   const modulosEntrada = Array.isArray(p.modulos) ? p.modulos : [];
-  if (modulosEntrada.length < 1) errores.push('El curso necesita al menos 1 módulo.');
+  if (modulosEntrada.length < 1 && estadoCurso === 'ACTIVO') errores.push('Un curso activo necesita al menos 1 módulo.');
   if (modulosEntrada.length > MAX_MODULOS) errores.push(`El curso puede tener máximo ${MAX_MODULOS} módulos.`);
 
   const modulos: ModuloPayload[] = [];
@@ -178,14 +205,19 @@ export function validarCurso(entrada: unknown): ResultadoValidacion {
     });
   }
 
-  const publicable = errores.length === 0 && !!portadaUrl && modulos.length > 0 && modulos.every((m) => !!m.videoUrl);
+  // Se publica con portada + título + duración (ya validados). Si está ACTIVO
+  // además necesita el video de cada módulo; si es PRÓXIMAMENTE no hace falta material.
+  const publicable =
+    errores.length === 0 &&
+    !!portadaUrl &&
+    (estadoCurso === 'PROXIMAMENTE' || (modulos.length > 0 && modulos.every((m) => !!m.videoUrl)));
 
   return {
     errores,
     publicable,
     limpio:
       errores.length === 0
-        ? { titulo, categoria, tema, temario, horas, portadaUrl, calificacionMinima: calMin, calificacionMaxima: calMax, permiteArchivos, modulos, archivos }
+        ? { modalidad, estadoCurso, precio: Number.isNaN(precio) ? null : precio, trailerUrl, titulo, categoria, tema, temario, horas, portadaUrl, calificacionMinima: calMin, calificacionMaxima: calMax, permiteArchivos, modulos, archivos }
         : null,
   };
 }
@@ -193,10 +225,12 @@ export function validarCurso(entrada: unknown): ResultadoValidacion {
 /** Lo que le falta a un curso para publicarse (se muestra al profesor). */
 export function faltantesParaPublicar(c: CursoPayload): string[] {
   const f: string[] = [];
-  if (!c.portadaUrl) f.push('la foto de portada');
-  c.modulos.forEach((m, i) => {
-    if (!m.videoUrl) f.push(`el video del módulo ${i + 1}`);
-  });
+  if (!c.portadaUrl) f.push('la portada (PNG de 1920×1080)');
+  if (c.estadoCurso === 'ACTIVO') {
+    c.modulos.forEach((m, i) => {
+      if (!m.videoUrl) f.push(`el video del módulo ${i + 1}`);
+    });
+  }
   return f;
 }
 

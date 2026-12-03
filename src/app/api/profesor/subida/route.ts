@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { sesionProfesor } from '@/lib/cursosProfesorServidor';
-import { MAX_VIDEO_BYTES } from '@/lib/cursosProfesor';
+import { MAX_PORTADA_BYTES, MAX_VIDEO_BYTES } from '@/lib/cursosProfesor';
 
 /**
  * Subida directa de archivos del profesor (videos, fotos y archivos del curso)
@@ -11,6 +11,7 @@ import { MAX_VIDEO_BYTES } from '@/lib/cursosProfesor';
  */
 const TIPOS: Record<string, { tipos: string[]; max: number }> = {
   video: { tipos: ['video/mp4'], max: MAX_VIDEO_BYTES },
+  portada: { tipos: ['image/png'], max: MAX_PORTADA_BYTES },
   imagen: { tipos: ['image/jpeg', 'image/png', 'image/webp'], max: 8 * 1024 * 1024 },
   archivo: {
     tipos: [

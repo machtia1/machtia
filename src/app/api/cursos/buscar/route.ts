@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { aplicarVisibilidadPrecio, sesionConTipoCuenta } from '@/lib/tipoCuentaServidor';
 
 /**
  * Búsqueda + filtros de Cursos/Talleres — pedido por el cliente el
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
   const nivel = searchParams.get('nivel');
   const filtro = searchParams.get('filtro'); // 'nuevos' | 'mejor-valorados' | 'especiales'
 
-  const where: Record<string, unknown> = { tipo, activo: true };
+  const where: Record<string, unknown> = { tipo, activo: true, modalidad: 'PLATAFORMA' };
   if (categoria) where.categoria = categoria;
   if (nivel) where.nivel = nivel;
   if (filtro === 'nuevos') where.esNuevo = true;
@@ -41,10 +42,14 @@ export async function GET(request: Request) {
       duracionMinutos: true,
       calificacionPromedio: true,
       numCalificaciones: true,
+      estadoCurso: true,
+      modalidad: true,
+      precio: true,
       instructor: { select: { nombre: true } },
       _count: { select: { lecciones: true } },
     },
   });
 
-  return NextResponse.json({ cursos });
+  const { tipoCuenta } = await sesionConTipoCuenta();
+  return NextResponse.json({ cursos: aplicarVisibilidadPrecio(cursos, tipoCuenta) });
 }

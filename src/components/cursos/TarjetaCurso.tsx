@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { Star, Clock, PlayCircle, BookOpen } from 'lucide-react';
+import { Star, Clock, PlayCircle, BookOpen, Hourglass } from 'lucide-react';
+import { formatearPrecio } from '@/lib/preciosCursos';
 
 export const CATEGORIA_LABEL: Record<string, string> = {
   NEGOCIOS: 'Negocios',
@@ -27,6 +28,10 @@ export interface TarjetaCursoData {
   calificacionPromedio: number;
   numCalificaciones: number;
   instructor: { nombre: string } | null;
+  estadoCurso?: string;
+  modalidad?: string;
+  /** Solo viene cuando el precio debe mostrarse a esta persona. */
+  precio?: number | null;
   _count: { lecciones: number };
 }
 
@@ -63,6 +68,11 @@ export default function TarjetaCurso({
         <span className="absolute top-2 left-2 text-[9.5px] font-bold uppercase tracking-wide bg-black/40 text-white px-2 py-0.5 rounded-full backdrop-blur-sm">
           {CATEGORIA_LABEL[curso.categoria] ?? curso.categoria}
         </span>
+        {curso.estadoCurso === 'PROXIMAMENTE' && (
+          <span className="absolute top-2 right-2 flex items-center gap-1 text-[9.5px] font-bold uppercase tracking-wide bg-amber-400 text-[#3B2A00] px-2 py-0.5 rounded-full">
+            <Hourglass size={10} /> Próximamente
+          </span>
+        )}
         {typeof progreso === 'number' && (
           <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-black/25">
             <div className="h-full bg-cm-accent" style={{ width: `${Math.min(100, progreso)}%` }} />
@@ -89,6 +99,11 @@ export default function TarjetaCurso({
         </div>
         {curso.instructor && (
           <p className="text-[10.5px] text-[#9297A6] mt-1.5 truncate">{curso.instructor.nombre}</p>
+        )}
+        {typeof curso.precio === 'number' && (
+          <p className="text-[13px] font-extrabold text-cm-primary mt-1.5" data-testid="precio-tarjeta">
+            {formatearPrecio(curso.precio)}
+          </p>
         )}
         {typeof progreso === 'number' && (
           <p className="text-[10.5px] font-semibold text-cm-primary mt-1.5 flex items-center gap-1">

@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { BookOpen, DollarSign, Landmark, LogOut, User as UserIcon, Users } from 'lucide-react';
+import { ArrowLeft, BookOpen, DollarSign, Landmark, LogOut, User as UserIcon, Users } from 'lucide-react';
 import LoadingLogo from './LoadingLogo';
 import MisCursosProfesor from './MisCursosProfesor';
 import PerfilProfesor from './PerfilProfesor';
@@ -30,7 +31,7 @@ const SECCIONES: { id: Seccion; etiqueta: string; icono: typeof DollarSign }[] =
   { id: 'ganancias', etiqueta: 'Mis Ganancias', icono: DollarSign },
   { id: 'cursos', etiqueta: 'Mis Cursos', icono: BookOpen },
   { id: 'perfil', etiqueta: 'Mi perfil', icono: UserIcon },
-  { id: 'banco', etiqueta: 'Datos bancarios', icono: Landmark },
+  { id: 'banco', etiqueta: 'Datos de Pago', icono: Landmark },
 ];
 
 const formatoMoneda = (n: number) =>
@@ -49,9 +50,9 @@ function fechaLarga(iso: string) {
  * Panel del Profesor/Facilitador. A propósito NO muestra nada de la Red,
  * invitaciones ni regalías: solo Mis Ganancias, Mis Cursos y su perfil.
  */
-export default function PanelProfesor({ user }: { user: UsuarioProfesor }) {
+export default function PanelProfesor({ user, seccionInicial = 'cursos' }: { user: UsuarioProfesor; seccionInicial?: Seccion }) {
   const router = useRouter();
-  const [seccion, setSeccion] = useState<Seccion>('ganancias');
+  const [seccion, setSeccion] = useState<Seccion>(seccionInicial);
   const [ganancias, setGanancias] = useState<Ganancias | null>(null);
   const [errorGanancias, setErrorGanancias] = useState(false);
 
@@ -74,7 +75,12 @@ export default function PanelProfesor({ user }: { user: UsuarioProfesor }) {
     <div className="min-h-screen bg-[#F4F6FB] text-[#1C1E2B]">
       <header className="bg-white border-b border-[#E4E7EE]">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-          <img src="/brand/logo-lockup-color.png" alt="Machtia" className="h-9 w-auto" />
+          <div className="flex items-center gap-3 min-w-0">
+            <Link href="/home" aria-label="Volver a inicio" className="flex items-center gap-1 text-[13px] font-semibold text-cm-primary shrink-0">
+              <ArrowLeft size={15} /> <span className="hidden sm:inline">Inicio</span>
+            </Link>
+            <img src="/brand/logo-lockup-color.png" alt="Machtia" className="h-9 w-auto" />
+          </div>
           <div className="flex items-center gap-3 min-w-0">
             <div className="text-right min-w-0 hidden sm:block">
               <div className="text-[13px] font-semibold truncate">{nombreCompleto}</div>
@@ -110,9 +116,9 @@ export default function PanelProfesor({ user }: { user: UsuarioProfesor }) {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 sm:px-6 py-6 sm:py-8">
-        <h1 className="text-[22px] font-semibold mb-1">Hola, {user.nombre} 👋</h1>
+        <h1 className="text-[22px] font-semibold mb-1">Panel del Profesor</h1>
         <p className="text-[#6B7280] text-[14px] mb-6">
-          Bienvenido a tu espacio de Profesor/Facilitador.
+          Tus cursos, ganancias y perfil público como Profesor/Facilitador.
         </p>
 
         {seccion === 'ganancias' && (

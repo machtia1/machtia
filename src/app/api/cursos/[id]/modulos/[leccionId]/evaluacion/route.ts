@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { calcularAcceso, mensajeSinAcceso } from '@/lib/accesoCursos';
 import { calificarModulo, evaluarCierreCurso, type Respuestas } from '@/lib/evaluacionModulos';
 
 function sesion() {
@@ -9,7 +10,10 @@ function sesion() {
   return token ? verifySession(token) : null;
 }
 
-async function cargarContexto(cursoId: string, leccionId: string, usuarioId: string) {
+async function cargarContexto(cursoId: string, leccionId: string, usuarioId: string, rol: string) {
+  const acc = await calcularAcceso(cursoId, { userId: usuarioId, rol });
+  if (!acc.existe) return { error: 'Módulo no encontrado', status: 404 as const };
+  if (!acc.acceso) return { error: mensajeSinAcceso(acc.motivo), status: 403 as const };
   const leccion = await prisma.leccion.findUnique({
     where: { id: leccionId },
     select: {
@@ -33,7 +37,7 @@ async function cargarContexto(cursoId: string, leccionId: string, usuarioId: str
 export async function GET(_req: Request, { params }: { params: { id: string; leccionId: string } }) {
   const s = sesion();
   if (!s) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
-  const ctx = await cargarContexto(params.id, params.leccionId, s.userId);
+  const ctx = await cargarContexto(params.id, params.leccionId, s.userId, s.rol);
   if ('error' in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
 
   const previo = await prisma.resultadoModulo.findUnique({
@@ -56,7 +60,7 @@ export async function GET(_req: Request, { params }: { params: { id: string; lec
 export async function POST(request: Request, { params }: { params: { id: string; leccionId: string } }) {
   const s = sesion();
   if (!s) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
-  const ctx = await cargarContexto(params.id, params.leccionId, s.userId);
+  const ctx = await cargarContexto(params.id, params.leccionId, s.userId, s.rol);
   if ('error' in ctx) return NextResponse.json({ error: ctx.error }, { status: ctx.status });
   const { leccion, inscripcion } = ctx;
 

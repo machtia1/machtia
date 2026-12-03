@@ -127,6 +127,7 @@ model User {
   inscripcionesCursos InscripcionCurso[]
   certificados        Certificado[]
   datosBancarios      DatosBancarios?
+  compras             CompraCurso[]
 
   // true si un Administrador la eliminó definitivamente de la Red de
   // Usuarios ("Eliminar definitivo + comprimir"). Conserva la cuenta
@@ -538,6 +539,17 @@ model Curso {
   ocultoPorAdmin  Boolean @default(false)
   archivos        ArchivoCurso[]
   certificados    Certificado[]
+  compras         CompraCurso[]
+
+  // Cursos de profesores: "PLATAFORMA" (incluidos en la suscripción; el
+  // precio solo se muestra a cuentas Usuario) o "ESPECIAL" (se compran
+  // aparte en la sección Cursos Especiales; el precio siempre es visible
+  // y le corresponde completo al profesor). Se elige al crear el curso.
+  modalidad  ModalidadCurso @default(PLATAFORMA)
+  // ACTIVO = ya tiene material; PROXIMAMENTE = se anuncia pero aún se produce.
+  estadoCurso EstadoCurso   @default(ACTIVO)
+  precio     Decimal?       @db.Decimal(10, 2)
+  trailerUrl String?
 
   lecciones     Leccion[]
   inscripciones InscripcionCurso[]
@@ -551,6 +563,7 @@ model Curso {
   @@index([esNuevo])
   @@index([esEspecial])
   @@index([esCorto])
+  @@index([modalidad, activo])
 }
 
 model Leccion {
@@ -711,4 +724,42 @@ model DatosBancarios {
 
   creadoEn      DateTime @default(now())
   actualizadoEn DateTime @updatedAt
+}
+
+enum ModalidadCurso {
+  PLATAFORMA
+  ESPECIAL
+}
+
+enum EstadoCurso {
+  ACTIVO
+  PROXIMAMENTE
+}
+
+enum EstadoCompra {
+  PENDIENTE
+  PAGADO
+  REEMBOLSADO
+}
+
+// Compra de un Curso Especial. La pasarela de pagos aún no está conectada:
+// cuando lo esté, al confirmarse el pago la compra pasa a PAGADO y eso
+// da acceso al contenido (ver src/lib/accesoCursos.ts).
+model CompraCurso {
+  id        String       @id @default(cuid())
+  usuarioId String
+  usuario   User         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  cursoId   String
+  curso     Curso        @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+
+  monto          Decimal      @db.Decimal(10, 2)
+  moneda         String       @default("USD")
+  estado         EstadoCompra @default(PENDIENTE)
+  referenciaPago String?
+
+  creadoEn DateTime  @default(now())
+  pagadaEn DateTime?
+
+  @@unique([usuarioId, cursoId])
+  @@index([cursoId])
 }

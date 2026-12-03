@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import LoadingLogo from '@/components/LoadingLogo';
 import { CATEGORIA_LABEL, NIVEL_LABEL } from './TarjetaCurso';
+import { formatearPrecio } from '@/lib/preciosCursos';
+import VistaSinAcceso from './VistaSinAcceso';
 
 interface Leccion {
   id: string;
@@ -44,6 +46,20 @@ interface CursoDetalle {
   instructor: { nombre: string; especialidad: string; fotoUrl: string | null } | null;
   rutaAprendizaje: { id: string; titulo: string } | null;
   lecciones: Leccion[];
+  modalidad?: 'PLATAFORMA' | 'ESPECIAL';
+  estadoCurso?: 'ACTIVO' | 'PROXIMAMENTE';
+  temario?: string | null;
+  trailerUrl?: string | null;
+  horas?: number | null;
+  /** Solo viene si esta persona puede ver el precio. */
+  precio?: number | null;
+  moneda?: string;
+}
+
+interface InfoAcceso {
+  permitido: boolean;
+  motivo: 'PROXIMAMENTE' | 'REQUIERE_COMPRA' | null;
+  comprado: boolean;
 }
 
 interface Inscripcion {
@@ -105,6 +121,7 @@ function convertirEmbedYoutube(url: string) {
 export default function DetalleCurso({ id, tipoRuta }: { id: string; tipoRuta: 'cursos' | 'talleres' }) {
   const [curso, setCurso] = useState<CursoDetalle | null>(null);
   const [inscripcion, setInscripcion] = useState<Inscripcion | null>(null);
+  const [acceso, setAcceso] = useState<InfoAcceso>({ permitido: true, motivo: null, comprado: false });
   const [error, setError] = useState('');
   const [leccionActivaId, setLeccionActivaId] = useState<string | null>(null);
   const [inscribiendo, setInscribiendo] = useState(false);
@@ -132,6 +149,7 @@ export default function DetalleCurso({ id, tipoRuta }: { id: string; tipoRuta: '
         if (!res.ok) throw new Error(data.error || 'No se pudo cargar');
         setCurso(data.curso);
         setInscripcion(data.inscripcion);
+        setAcceso(data.acceso ?? { permitido: true, motivo: null, comprado: false });
         setCalificacionFinal(data.inscripcion?.calificacionEvaluacion ?? null);
         setExamenes(data.examenes ?? null);
         setArchivos(data.archivos ?? []);
@@ -276,6 +294,24 @@ export default function DetalleCurso({ id, tipoRuta }: { id: string; tipoRuta: '
     return <LoadingLogo fullScreen label="Cargando..." />;
   }
 
+  if (!acceso.permitido && acceso.motivo) {
+    const especial = curso.modalidad === 'ESPECIAL';
+    return (
+      <VistaSinAcceso
+        curso={{
+          ...curso,
+          modalidad: curso.modalidad ?? 'PLATAFORMA',
+          estadoCurso: curso.estadoCurso ?? 'ACTIVO',
+          precio: curso.precio ?? null,
+          moneda: curso.moneda ?? 'USD',
+        }}
+        motivo={acceso.motivo}
+        volverHref={especial ? '/home/cursos-especiales' : `/home/${tipoRuta}`}
+        volverTexto={especial ? 'Volver a Cursos Especiales' : `Volver a ${tipoRuta === 'cursos' ? 'Cursos' : 'Talleres'}`}
+      />
+    );
+  }
+
   const leccionActiva = curso.lecciones.find((l) => l.id === leccionActivaId) ?? curso.lecciones[0] ?? null;
   const completadasIds = inscripcion?.leccionesCompletadasIds ?? [];
   const horas = Math.round((curso.duracionMinutos / 60) * 10) / 10;
@@ -284,10 +320,10 @@ export default function DetalleCurso({ id, tipoRuta }: { id: string; tipoRuta: '
   return (
     <div className="p-6 sm:p-8 max-w-[1100px] mx-auto">
       <Link
-        href={`/home/${tipoRuta}`}
+        href={curso.modalidad === 'ESPECIAL' ? '/home/cursos-especiales' : `/home/${tipoRuta}`}
         className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-cm-primary mb-4"
       >
-        <ArrowLeft size={14} /> Volver a {tipoRuta === 'cursos' ? 'Cursos' : 'Talleres'}
+        <ArrowLeft size={14} /> Volver a {curso.modalidad === 'ESPECIAL' ? 'Cursos Especiales' : tipoRuta === 'cursos' ? 'Cursos' : 'Talleres'}
       </Link>
 
       {/* Encabezado */}
@@ -318,6 +354,11 @@ export default function DetalleCurso({ id, tipoRuta }: { id: string; tipoRuta: '
                 </span>
               )}
               {curso.instructor && <span>{curso.instructor.nombre}</span>}
+              {typeof curso.precio === 'number' && (
+                <span data-testid="precio-detalle" className="font-bold text-white">
+                  {formatearPrecio(curso.precio, curso.moneda)}
+                </span>
+              )}
             </div>
           </div>
 

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { calcularAcceso, mensajeSinAcceso } from '@/lib/accesoCursos';
 import { recalcularProgreso } from '@/lib/cursos';
 import { evaluarCierreCurso } from '@/lib/evaluacionModulos';
 
@@ -22,6 +23,11 @@ export async function POST(
   });
   if (!leccion || leccion.cursoId !== params.id) {
     return NextResponse.json({ error: 'Lección no encontrada' }, { status: 404 });
+  }
+
+  const acc = await calcularAcceso(params.id, session);
+  if (!acc.acceso) {
+    return NextResponse.json({ error: mensajeSinAcceso(acc.motivo), motivo: acc.motivo }, { status: 403 });
   }
 
   const inscripcion = await prisma.inscripcionCurso.upsert({
