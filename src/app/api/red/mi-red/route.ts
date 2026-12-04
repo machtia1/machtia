@@ -1,3 +1,4 @@
+import { NIVELES_ALCANCE_RED } from '@/lib/redConfig';
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verifySession } from '@/lib/auth';
@@ -19,7 +20,7 @@ export async function GET(request: Request) {
   const raizId =
     raizIdSolicitada && session.rol === 'ADMINISTRADOR' ? raizIdSolicitada : session.userId;
 
-  const arbol = await obtenerArbolPorNiveles(raizId, 15);
+  const arbol = await obtenerArbolPorNiveles(raizId, NIVELES_ALCANCE_RED);
   if (!arbol) {
     return NextResponse.json({ error: 'No se encontró la red' }, { status: 404 });
   }

@@ -1,5 +1,5 @@
 // ============================================================
-// Club Machtia — Elemento 2: Red de Usuarios (árbol binario 2x15)
+// Club Machtia — Elemento 2: Red de Usuarios (árbol binario 2x12)
 // ------------------------------------------------------------
 // Reglas implementadas, tal como las describió el cliente:
 //
@@ -7,7 +7,7 @@
 // 2. El llenado de la red es SIEMPRE por niveles y de izquierda
 //    a derecha (BFS): se agota un nivel completo antes de pasar
 //    al siguiente, dentro de la red del invitador.
-// 3. Un usuario común ve hasta 15 niveles a partir de su propia
+// 3. Un usuario común ve hasta 12 niveles a partir de su propia
 //    posición. El Administrador ve la red completa (sin límite).
 // 4. Cuenta inactiva (no renovó): conserva su posición hasta 2
 //    años, después se elimina definitivamente. Al eliminarse,
@@ -64,14 +64,14 @@ export function crearRaiz(nombre: string): RedNode {
  * Inserta un nuevo usuario dentro de la red de `invitador`, siguiendo
  * la regla de llenado BFS (izquierda a derecha, nivel por nivel).
  * Devuelve el nodo creado, o null si la red del invitador ya alcanzó
- * el máximo de 15 niveles visibles para un Usuario común.
+ * el máximo de 12 niveles visibles para un Usuario común.
  */
 export function invitar(
   invitador: RedNode,
   nombre: string,
   opts?: { maxNiveles?: number }
 ): RedNode | null {
-  const maxNiveles = opts?.maxNiveles ?? 15;
+  const maxNiveles = opts?.maxNiveles ?? 12;
 
   const queue: { node: RedNode; nivel: number }[] = [{ node: invitador, nivel: 0 }];
 
@@ -230,7 +230,7 @@ export function marcarInactivo(root: RedNode, id: string): void {
 }
 
 /** Recorre el árbol nivel por nivel hasta `maxNiveles` (para pintar la UI). */
-export function aplanarPorNiveles(root: RedNode, maxNiveles = 15): (RedNode | null)[][] {
+export function aplanarPorNiveles(root: RedNode, maxNiveles = 12): (RedNode | null)[][] {
   const niveles: (RedNode | null)[][] = [];
   let actual: (RedNode | null)[] = [root];
 

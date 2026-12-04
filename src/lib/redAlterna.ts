@@ -55,7 +55,7 @@ import { prisma } from './prisma';
 //
 //    ⚠️ AMPLIACIÓN 27 oct 2026 — el cliente amplió la campaña con el
 //    mismo plan de ganancias: el corte pasa al 30 de NOVIEMBRE 2026,
-//    10:00 PM (hora Centro de México). La Red General (2x15) arranca
+//    10:00 PM (hora Centro de México). La Red General (2x12) arranca
 //    el 1 de diciembre 2026. Las membresías empiezan su año de 365
 //    días a esa misma hora de cierre (ver src/lib/membresia.ts).
 //

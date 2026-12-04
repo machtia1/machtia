@@ -1,7 +1,8 @@
 import { prisma } from './prisma';
+import { NIVELES_ALCANCE_RED, NIVELES_MAX_BUSQUEDA_INSERCION } from './redConfig';
 
 // ============================================================
-// Club Machtia — Elemento 2: Red de Usuarios (árbol binario 2x15)
+// Machtia — Elemento 2: Red de Usuarios (árbol binario 2x12)
 // contra la base de datos real.
 // ------------------------------------------------------------
 // Reglas (idénticas a la simulación en memoria que ya existía en
@@ -10,8 +11,10 @@ import { prisma } from './prisma';
 // 1. Inserción BFS: se agota un nivel completo (izquierda a
 //    derecha) antes de pasar al siguiente, dentro de la red del
 //    invitador.
-// 2. Un usuario común ve hasta 15 niveles a partir de su propia
-//    posición.
+// 2. Una cuenta ve (y gana) hasta 12 niveles a partir de su propia
+//    posición (antes 15; cambio del 3 dic 2026). La Red General en sí
+//    NO tiene tope: se puede insertar gente en cualquier profundidad.
+//    Ver src/lib/redConfig.ts.
 // 3. Cuenta inactiva: conserva su posición (no se mueve de lugar).
 // 4. Compresión: SOLO la rama izquierda asciende, en cadena. Cada
 //    nodo que sube "hereda" como su nuevo hijo derecho el que tenía
@@ -57,12 +60,12 @@ const MAX_INTENTOS_INSERCION = 5;
 export async function insertarEnRedUsuarios(
   raizId: string,
   nuevoUsuarioId: string,
-  maxNiveles = 15
+  maxNiveles = NIVELES_MAX_BUSQUEDA_INSERCION
 ): Promise<{ ok: boolean; motivo?: string }> {
   for (let intento = 0; intento < MAX_INTENTOS_INSERCION; intento++) {
     const destino = await buscarEspacioLibre(raizId, maxNiveles);
     if (!destino) {
-      return { ok: false, motivo: 'La red alcanzó el máximo de niveles visibles.' };
+      return { ok: false, motivo: 'No se encontró un espacio libre en la red.' };
     }
 
     try {
@@ -129,7 +132,7 @@ export async function marcarInactivoDb(usuarioId: string): Promise<void> {
  * Trae la red de `raizId` aplanada por niveles, hasta `maxNiveles`,
  * para pintar la UI. `raizId` incluido en el resultado como nivel 0.
  */
-export async function obtenerArbolPorNiveles(raizId: string, maxNiveles = 15) {
+export async function obtenerArbolPorNiveles(raizId: string, maxNiveles = NIVELES_ALCANCE_RED) {
   const raiz = await prisma.user.findUnique({
     where: { id: raizId },
     select: { id: true, nombre: true, apellido: true, status: true },

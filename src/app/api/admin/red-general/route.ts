@@ -3,7 +3,8 @@ import { cookies } from 'next/headers';
 import { verifySession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 
-const MAX_NIVEL = 6;
+// Desde el 3 dic 2026 los espacios restringidos llegan hasta el nivel 5.
+const MAX_NIVEL = 5;
 
 async function asegurarSlotsCreados() {
   const existentes = await prisma.slotRestringido.count();

@@ -9,24 +9,21 @@ const SUSCRIPCIONES_VALIDAS = ['BASICA', 'PLUS', 'NEGOCIOS'] as const;
 // por el cliente el 15 sept 2026); el "rol" define sus permisos reales
 // dentro de la plataforma, y son independientes de la suscripción.
 //
-// Desde el 19 nov 2026 los espacios restringidos solo pueden ser de 3 tipos:
-// Socio Fundador, Asociado y Administrativo/Operativo (este último se guarda
+// Desde el 3 dic 2026 los espacios restringidos solo pueden ser de 2 tipos:
+// Asociado y Administrativo/Operativo (este último se guarda
 // internamente como ASISTENTE_ADMINISTRATIVO). El Profesor/Facilitador ya no
 // es una opción restringida: tiene sus propios espacios e invitaciones.
 const OPCIONES_RESTRINGIDO = [
-  'SOCIO_FUNDADOR',
   'ASOCIADO',
   'ASISTENTE_ADMINISTRATIVO',
 ] as const;
 
 const ROL_POR_OPCION_RESTRINGIDA: Record<(typeof OPCIONES_RESTRINGIDO)[number], string> = {
-  SOCIO_FUNDADOR: 'SOCIO',
   ASOCIADO: 'USUARIO',
   ASISTENTE_ADMINISTRATIVO: 'ASISTENTE_ADMINISTRATIVO',
 };
 
 const SUSCRIPCION_POR_OPCION_RESTRINGIDA: Record<(typeof OPCIONES_RESTRINGIDO)[number], string> = {
-  SOCIO_FUNDADOR: 'SOCIO_FUNDADOR',
   ASOCIADO: 'ASOCIADO',
   ASISTENTE_ADMINISTRATIVO: 'NEGOCIOS',
 };

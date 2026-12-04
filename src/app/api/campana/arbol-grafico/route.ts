@@ -5,7 +5,7 @@ import { obtenerArbolAlternaPorNiveles } from '@/lib/redAlterna';
 
 /**
  * Vista de árbol GRÁFICO de la Campaña de Lanzamiento — pedida por
- * el cliente el 25 sept 2026, igual que el árbol de Mi Red 2x15 pero
+ * el cliente el 25 sept 2026, igual que el árbol de Mi Red 2x12 pero
  * con 8 posiciones por nivel en vez de 2.
  */
 export async function GET(request: Request) {

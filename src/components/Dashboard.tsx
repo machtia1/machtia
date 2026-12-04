@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import { useCountdown } from '@/lib/useCountdown';
 import LoadingLogo from './LoadingLogo';
+import { NOMBRE_RED_USUARIO } from '@/lib/redConfig';
 import {
   CON_MI_OFICINA,
   CON_PANEL_VENTAS,
@@ -109,7 +110,7 @@ function construirMenu(tipo: TipoCuenta): NavSection[] {
     icon: Users,
     children: [
       { label: 'Mis Referidos', href: '/home/mis-referidos', icon: UserPlus },
-      { label: 'Mi Red 2x15', href: '/home/red-usuarios', icon: Network },
+      { label: NOMBRE_RED_USUARIO, href: '/home/red-usuarios', icon: Network },
     ],
   };
   return [

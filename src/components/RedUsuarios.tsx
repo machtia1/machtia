@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { NIVELES_ALCANCE_RED } from '@/lib/redConfig';
 import LoadingLogo from './LoadingLogo';
 
 interface Nodo {
@@ -207,10 +208,10 @@ export default function RedUsuarios() {
 
   return (
     <div className="p-6 sm:p-8">
-      <h1 className="text-[22px] font-semibold mb-1">Red de Usuarios · Árbol binario 2x15</h1>
+      <h1 className="text-[22px] font-semibold mb-1">Red de Usuarios · Árbol binario 2x{NIVELES_ALCANCE_RED}</h1>
       <p className="text-[#6B7280] text-[14px] mb-6">
-        Tu red se llena por invitación: izquierda a derecha, nivel por nivel, hasta 15 niveles de
-        profundidad.
+        Tu red se llena por invitación: izquierda a derecha, nivel por nivel. Puedes ver y ganar hasta {NIVELES_ALCANCE_RED} niveles de
+        profundidad. Tu red puede crecer más allá, pero tu alcance llega hasta el nivel {NIVELES_ALCANCE_RED}.
       </p>
 
       <div className="grid lg:grid-cols-[1fr_300px] gap-5">

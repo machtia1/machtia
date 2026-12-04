@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import LoadingLogo from './LoadingLogo';
 import AdminTabs from './AdminTabs';
 
-const MAX_NIVEL_RESTRINGIDO = 6;
 
 interface SlotUsuario {
   id: string;
@@ -93,6 +92,9 @@ export default function AdminRedGeneral() {
     }));
   }, [slots]);
 
+  // Cuántos niveles restringidos hay según los datos (hoy 6; 5 cuando se aplique la reducción).
+  const nivelesRestringidos = resumenPorNivel.length;
+
   const filaAbierta = slots?.filter((s) => s.nivel === nivelAbierto) ?? [];
   const slotSeleccionado = slots?.find((s) => s.id === slotSeleccionadoId) ?? null;
 
@@ -144,7 +146,7 @@ export default function AdminRedGeneral() {
       <AdminTabs />
       <h1 className="text-[22px] font-semibold mb-1">Red General · Panel de Administrador</h1>
       <p className="text-[#6B7280] text-[14px] mb-6 max-w-2xl">
-        Los primeros {MAX_NIVEL_RESTRINGIDO} niveles de la Red General están restringidos: cada
+        Los primeros {nivelesRestringidos} niveles de la Red General están restringidos: cada
         espacio se llena únicamente generando un link de invitación específico desde aquí. A
         partir de que una persona ocupa un espacio, su propia red hacia abajo funciona con el
         sistema normal de invitación libre.
@@ -257,7 +259,7 @@ export default function AdminRedGeneral() {
 
                     <p className="text-[12px] text-[#6B7280]">
                       Comparte este link con la persona. Ella hace su propio registro (igual que
-                      cualquier usuario), eligiendo entre Socio Fundador, Asociado o
+                      cualquier usuario), eligiendo entre Asociado o
                       Administrativo/Operativo. Cuando termine, este espacio va a
                       pasar a &quot;Ocupado&quot; solo, y su registro va a aparecer en el Panel de
                       Aprobaciones para que lo revises como cualquier otro.

@@ -76,7 +76,7 @@ export async function POST(request: Request) {
 
     // Notificaciones personales pedidas por el cliente el 20 sept
     // 2026: (1) a quien lo invitó directamente con su link, y (2) a
-    // quien le tocó como su posición exacta en la Red 2x15 — no
+    // quien le tocó como su posición exacta en la Red 2x12 — no
     // siempre es la misma persona, porque el árbol puede acomodar al
     // nuevo usuario más abajo en la rama si el nivel 1 ya está lleno.
     const nombreCompleto = `${usuario.nombre} ${usuario.apellido}`;
@@ -92,7 +92,7 @@ export async function POST(request: Request) {
     if (conPosicion?.padreRedId) {
       await crearNotificacionUsuario(
         conPosicion.padreRedId,
-        `🌐 ${nombreCompleto} se unió a tu Red 2x15.`
+        `🌐 ${nombreCompleto} se unió a tu Red 2x12.`
       );
     }
   }

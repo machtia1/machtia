@@ -28,7 +28,6 @@ const SUSCRIPCIONES = [
 ] as const;
 
 const SUSCRIPCIONES_RESTRINGIDO = [
-  { valor: 'SOCIO_FUNDADOR', etiqueta: 'Socio Fundador' },
   { valor: 'ASOCIADO', etiqueta: 'Asociado' },
   { valor: 'ASISTENTE_ADMINISTRATIVO', etiqueta: 'Administrativo/Operativo' },
 ] as const;

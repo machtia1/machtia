@@ -41,10 +41,10 @@ function iniciales(nombre: string, apellido?: string): string {
 /**
  * Vista de árbol gráfico (nodo por nodo) de la Campaña de
  * Lanzamiento — pedida por el cliente el 25 sept 2026. Mismo
- * lenguaje visual que el árbol de Mi Red 2x15 (RedUsuarios.tsx),
+ * lenguaje visual que el árbol de Mi Red 2x12 (RedUsuarios.tsx),
  * pero con 8 posiciones por nivel en vez de 2, y de solo lectura
  * (aquí no se marca inactivo ni se elimina a nadie — esas acciones
- * viven en Mi Red 2x15).
+ * viven en Mi Red 2x12).
  */
 export default function ArbolGraficoAlterna() {
   const [datos, setDatos] = useState<DatosArbolGrafico | null>(null);

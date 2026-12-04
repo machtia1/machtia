@@ -7,7 +7,7 @@ import { prisma } from '@/lib/prisma';
  * Público (cualquier usuario logueado): combina las notificaciones
  * generales del Administrador (Notificacion) con las personales de
  * este usuario (NotificacionUsuario — invitado directo nuevo,
- * alguien se unió a su Red 2x15), ordenadas por fecha.
+ * alguien se unió a su Red 2x12), ordenadas por fecha.
  */
 export async function GET() {
   const token = cookies().get('session')?.value;

@@ -26,3 +26,17 @@ Compra: botón "Comprar" deshabilitado ("Pago disponible próximamente"). Cuando
 
 ## Pruebas
 tsc 0 errores · 67 pruebas de lógica de servidor · 112 + 294 pruebas visuales (Playwright, escritorio y celular).
+
+---
+# Entrega 5 (parcial) — Red: tope de alcance 12 y restringidos (3 dic 2026)
+
+Hecho y listo para desplegar (sin migración):
+- "Mi Red 2x15" → "Mi Red 2x12": cada cuenta ve/gana hasta el nivel 12 (src/lib/redConfig.ts). La Red General no tiene tope: se quitó el límite de 15 niveles al insertar gente.
+- Socio Fundador ya no es opción al registrar un espacio restringido (solo Asociado o Administrativo/Operativo).
+- Panel de admin: el texto de niveles restringidos se calcula con los datos.
+
+Script de simulación (NO se aplica solo): `node prisma/reducir-restringidos-nivel5.mjs`
+- Sin argumentos solo lee y muestra el plan (nivel 6 → 5, 18 Socios Fundadores → Asociado, invitaciones del nivel 6 que se cancelan).
+- `--aplicar` ejecuta en una transacción y pide escribir APLICAR. Hacer respaldo antes.
+- Pruebas: 37 comprobaciones con datos que imitan la red real (estructura conservada, sin choques de posición, idempotente).
+- `node prisma/diagnostico-red.mjs` muestra cómo está la red (solo lectura).
