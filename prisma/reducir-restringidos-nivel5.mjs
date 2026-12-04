@@ -30,7 +30,7 @@ const prisma = new PrismaClient();
 const APLICAR = process.argv.includes('--aplicar');
 
 async function leerSnapshot() {
-  const [usuarios, slots, hijosAlterna, invitados, regBenef, regOrigen, notifs] = await Promise.all([
+  const [usuarios, slots, hijosAlterna, invitados, regBenef, regOrigen, notifs, ocultas, inscrip, certif, instr, cursosAutor, espProf] = await Promise.all([
     prisma.user.findMany({
       select: {
         id: true, nombre: true, apellido: true, correo: true, rol: true, suscripcion: true, status: true,
@@ -45,18 +45,45 @@ async function leerSnapshot() {
     prisma.regaliaRedAlterna.groupBy({ by: ['beneficiarioId'], _count: { _all: true } }),
     prisma.regaliaRedAlterna.groupBy({ by: ['origenId'], _count: { _all: true } }),
     prisma.notificacionUsuario.groupBy({ by: ['destinatarioId'], _count: { _all: true } }),
+    prisma.notificacionOculta.groupBy({ by: ['usuarioId'], _count: { _all: true } }),
+    // Datos "duros" que un espacio reservado no debería tener nunca; si los tiene, no se borra y se avisa
+    prisma.inscripcionCurso.groupBy({ by: ['usuarioId'], _count: { _all: true } }),
+    prisma.certificado.groupBy({ by: ['usuarioId'], _count: { _all: true } }),
+    prisma.instructor.groupBy({ by: ['usuarioId'], where: { usuarioId: { not: null } }, _count: { _all: true } }),
+    prisma.curso.groupBy({ by: ['autorId'], where: { autorId: { not: null } }, _count: { _all: true } }),
+    prisma.espacioProfesor.groupBy({ by: ['usuarioId'], where: { usuarioId: { not: null } }, _count: { _all: true } }),
   ]);
-  const anclas = new Map();
-  const sumar = (filas, campo) => {
-    for (const f of filas) if (f[campo]) anclas.set(f[campo], (anclas.get(f[campo]) ?? 0) + f._count._all);
+  // Regalías "fantasma": las dos puntas son espacios reservados (ninguna persona real). Se pueden borrar.
+  const fantasmas = await prisma.regaliaRedAlterna.findMany({
+    where: { beneficiario: { reservado: true }, origen: { reservado: true } },
+    select: { id: true, beneficiarioId: true, origenId: true },
+  });
+  const idsFantasma = new Set(fantasmas.map((r) => r.id));
+  const fantPorUser = new Map();
+  for (const r of fantasmas) for (const id of new Set([r.beneficiarioId, r.origenId])) fantPorUser.set(id, (fantPorUser.get(id) ?? 0) + 1);
+  const duras = new Map();
+  const suaves = new Map();
+  const sumar = (mapa, filas, campo) => {
+    for (const f of filas) if (f[campo]) mapa.set(f[campo], (mapa.get(f[campo]) ?? 0) + f._count._all);
   };
-  sumar(hijosAlterna, 'padreAlternaId');
-  sumar(invitados, 'invitadoPorId');
-  sumar(regBenef, 'beneficiarioId');
-  sumar(regOrigen, 'origenId');
-  sumar(notifs, 'destinatarioId');
+  sumar(duras, hijosAlterna, 'padreAlternaId');
+  sumar(duras, invitados, 'invitadoPorId');
+  sumar(duras, regBenef, 'beneficiarioId');
+  sumar(duras, regOrigen, 'origenId');
+  sumar(suaves, notifs, 'destinatarioId');
+  sumar(suaves, ocultas, 'usuarioId');
+  sumar(duras, inscrip, 'usuarioId');
+  sumar(duras, certif, 'usuarioId');
+  sumar(duras, instr, 'usuarioId');
+  sumar(duras, cursosAutor, 'autorId');
+  sumar(duras, espProf, 'usuarioId');
+  for (const [id, n] of fantPorUser) {
+    // cada regalía fantasma se contó una vez como beneficiario y una como origen
+    const cont = fantasmas.filter((r) => r.beneficiarioId === id).length + fantasmas.filter((r) => r.origenId === id).length;
+    duras.set(id, Math.max(0, (duras.get(id) ?? 0) - cont));
+  }
   return {
-    users: usuarios.map((u) => ({ ...u, anclas: anclas.get(u.id) ?? 0 })),
+    users: usuarios.map((u) => ({ ...u, anclasDuras: duras.get(u.id) ?? 0, notifs: suaves.get(u.id) ?? 0, regaliasFantasma: fantPorUser.get(u.id) ?? 0 })),
     slots: slots.map((s) => ({
       id: s.id, nivel: s.nivel, posicion: s.posicion, status: s.status, inviteLink: s.inviteLink, usuarioId: s.usuarioId,
       preregistros: s.preregistros,
@@ -75,7 +102,15 @@ function imprimirInforme(informe) {
     console.log(` • ${m.persona}: ${m.desde} → ${m.hacia} (${m.tipo}). Personas reales debajo que se mueven con ella: ${m.personasDebajo}`)
   );
 
-  console.log('\n== 3) INVITACIONES PENDIENTES QUE SE CANCELAN ==');
+  console.log('\n== 2b) ESPACIOS DEL NIVEL 6 SIN RECLAMAR CON GENTE DEBAJO (se aplica la compresión de la rama izquierda) ==');
+  if (!informe.compresiones.length) console.log('Ninguno.');
+  informe.compresiones.forEach((c) => console.log(` • Espacio ${c.espacio}: ${c.personas.join(' y ')} → ${c.detalle}`));
+
+  console.log('\n== 3a) INVITACIONES QUE SE CONSERVAN EN OTRO ESPACIO LIBRE ==');
+  if (!informe.reasignaciones.length) console.log('Ninguna.');
+  informe.reasignaciones.forEach((c) => console.log(' •', c));
+
+  console.log('\n== 3) ENLACES SIN USAR QUE SE CANCELAN ==');
   if (!informe.cancelaciones.length) console.log('Ninguna.');
   informe.cancelaciones.forEach((c) => console.log(' •', c));
 
@@ -100,6 +135,10 @@ async function ejecutar(tx, o) {
     case 'updateSlot': return tx.slotRestringido.update({ where: { id: o.id }, data: o.data });
     case 'deleteSlot': return tx.slotRestringido.delete({ where: { id: o.id } });
     case 'updatePreregistro': return tx.preregistro.update({ where: { id: o.id }, data: o.data });
+    case 'deleteRegaliasFantasma': return tx.regaliaRedAlterna.deleteMany({ where: { OR: [{ beneficiarioId: o.usuarioId }, { origenId: o.usuarioId }], beneficiario: { reservado: true }, origen: { reservado: true } } });
+    case 'deleteNotificaciones':
+      await tx.notificacionOculta.deleteMany({ where: { usuarioId: o.usuarioId } });
+      return tx.notificacionUsuario.deleteMany({ where: { destinatarioId: o.usuarioId } });
     case 'deletePreregistros': return tx.preregistro.deleteMany({ where: { slotRestringidoId: o.slotId } });
     default: throw new Error(`Operación desconocida: ${o.op}`);
   }

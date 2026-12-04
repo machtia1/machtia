@@ -9,6 +9,8 @@
 // completa sin tocar ningún dato.
 // ============================================================
 
+import { randomUUID } from 'node:crypto';
+
 const ancestro = (nivel, pos, k) => Math.ceil(pos / 2 ** (nivel - k));
 const nombreDe = (u) => `${u.nombre} ${u.apellido}`.replace(/\s+/g, ' ').trim();
 
@@ -26,8 +28,18 @@ export function planificar(snapshot) {
   const slotPorPos = new Map(slots.map((s) => [`${s.nivel}-${s.posicion}`, s]));
   const hijosRed = (id) => snapshot.users.filter((u) => u.padreRedId === id);
 
+  // Anclas "duras" (impiden borrar una fila): Red Alterna, invitados y regalías.
+  // Las notificaciones sueltas de un espacio reservado se pueden borrar sin perder datos útiles.
+  const duras = (u) => u.anclasDuras ?? u.anclas ?? 0;
+  const notifs = (u) => u.notifs ?? 0;
+  const borrarFila = (u) => {
+    if ((u.regaliasFantasma ?? 0) > 0) ops.push({ op: 'deleteRegaliasFantasma', usuarioId: u.id });
+    if (notifs(u) > 0) ops.push({ op: 'deleteNotificaciones', usuarioId: u.id });
+    ops.push({ op: 'deleteUser', id: u.id });
+  };
+
   const ops = [];
-  const informe = { movimientos: [], cancelaciones: [], manuales: [], conversiones: [], placeholdersLiberados: 0, slotsNivel6Eliminados: 0 };
+  const informe = { movimientos: [], compresiones: [], reasignaciones: [], cancelaciones: [], manuales: [], conversiones: [], placeholdersLiberados: 0, slotsNivel6Eliminados: 0 };
   const procesados = new Set(); // ids de slots de nivel 6 ya resueltos
   const reclamados = new Set(); // ids de slots de nivel 5 ya usados como destino
 
@@ -36,13 +48,13 @@ export function planificar(snapshot) {
 
   /** Un placeholder (fila reservada) se puede borrar solo si no tiene NADA enganchado. */
   const placeholderBorrable = (u) =>
-    !!u && u.reservado && (u.anclas ?? 0) === 0 && hijosRed(u.id).length === 0;
+    !!u && u.reservado && duras(u) === 0 && hijosRed(u.id).length === 0;
 
   /** ¿Se puede usar el espacio T (nivel 5) como destino? `mover` = quien llega (puede ser su hijo). */
   function destinoLibre(t, mover) {
     if (!t || t.nivel !== 5 || t.status !== 'VACIO' || reclamados.has(t.id) || !t.usuarioId) return false;
     const r = users.get(t.usuarioId);
-    if (!r || !r.reservado || (r.anclas ?? 0) > 0) return false;
+    if (!r || !r.reservado || duras(r) > 0) return false;
     const hijos = hijosRed(r.id);
     for (const h of hijos) {
       if (mover && h.id === mover.id) continue;
@@ -104,10 +116,11 @@ export function planificar(snapshot) {
       if (h.id === u.id) continue;
       const sl = nivel6.find((s) => s.usuarioId === h.id);
       if (!sl) continue;
-      for (const p of sl.preregistros ?? []) informe.cancelaciones.push(`${p.nombre} <${p.correo}> (invitación al espacio 6-${sl.posicion})`);
-      ops.push({ op: 'deletePreregistros', slotId: sl.id });
+      if (!reasignarPreregistros(sl)) {
+        informe.manuales.push(`Espacio 6-${sl.posicion}: tiene una invitación y no hay espacio libre en el nivel 5 para reasignarla.`);
+      }
       ops.push({ op: 'deleteSlot', id: sl.id });
-      ops.push({ op: 'deleteUser', id: h.id });
+      borrarFila(h);
       procesados.add(sl.id);
       informe.slotsNivel6Eliminados++;
       informe.placeholdersLiberados++;
@@ -116,7 +129,7 @@ export function planificar(snapshot) {
     // 3) la persona ocupa el espacio de nivel 5 (con toda su estructura debajo)
     ops.push({ op: 'updateSlot', id: destino.id, data: { usuarioId: null } });
     ops.push({ op: 'updateUser', id: u.id, data: { padreRedId: null, ladoEnPadre: null } });
-    ops.push({ op: 'deleteUser', id: r.id });
+    borrarFila(r);
     ops.push({ op: 'updateUser', id: u.id, data: { padreRedId: r.padreRedId, ladoEnPadre: r.ladoEnPadre } });
     ops.push({ op: 'updateSlot', id: destino.id, data: { usuarioId: u.id, status: 'OCUPADO', inviteLink: null } });
     informe.placeholdersLiberados++;
@@ -130,6 +143,35 @@ export function planificar(snapshot) {
     });
   }
 
+  /**
+   * Quien tenía una invitación a un espacio del nivel 6 que desaparece NO la pierde:
+   * se le asigna un espacio libre del nivel 5 (el más cercano a su rama) y su
+   * preinscripción se muda ahí. Devuelve false si no hay ningún espacio libre.
+   */
+  function reasignarPreregistros(sl) {
+    const pres = sl.preregistros ?? [];
+    if (!pres.length) return true;
+    const candidatos = slots
+      .filter((t) => t.nivel === 5 && destinoLibre(t, null))
+      .filter((t) => !hijosRed(t.usuarioId).some((h) => !placeholderBorrable(h)))
+      .map((t) => {
+        let compartido = 0;
+        for (let k = 5; k >= 1; k--) if (ancestro(6, sl.posicion, k) === ancestro(5, t.posicion, k)) { compartido = k; break; }
+        return { t, compartido };
+      })
+      .sort((a, b) => b.compartido - a.compartido || a.t.posicion - b.t.posicion);
+    if (!candidatos.length) return false;
+    const destino = candidatos[0].t;
+    reclamados.add(destino.id);
+    // los placeholders de nivel 6 que cuelguen del destino se limpian en el resto del plan
+    ops.push({ op: 'updateSlot', id: destino.id, data: { status: 'INVITADO', inviteLink: randomUUID() }, reasignacion: true });
+    for (const p of pres) {
+      ops.push({ op: 'updatePreregistro', id: p.id, data: { slotRestringidoId: destino.id } });
+      informe.reasignaciones.push(`${p.nombre} <${p.correo}>: de 6-${sl.posicion} → espacio libre 5-${destino.posicion}${p.confirmado ? ' (ya había confirmado su correo)' : ''}`);
+    }
+    return true;
+  }
+
   // Resto del nivel 6: espacios sin persona real → se liberan para Afiliados.
   for (const s of nivel6) {
     if (procesados.has(s.id)) continue;
@@ -138,18 +180,85 @@ export function planificar(snapshot) {
       informe.manuales.push(`${nombreDe(u)} (6-${s.posicion}) sigue en el nivel 6: revisar a mano.`);
       continue;
     }
-    if (u && !placeholderBorrable(u)) {
-      informe.manuales.push(`Espacio 6-${s.posicion}: tiene datos enganchados (gente debajo, invitados, regalías o notificaciones). No se borra, revisar a mano.`);
+    if (u && duras(u) > 0) {
+      informe.manuales.push(`Espacio 6-${s.posicion}: tiene datos enganchados que no se pueden borrar (Red Alterna, invitados o regalías). Revisar a mano.`);
       continue;
     }
-    for (const p of s.preregistros ?? []) informe.cancelaciones.push(`${p.nombre} <${p.correo}> (invitación al espacio 6-${s.posicion})`);
-    ops.push({ op: 'deletePreregistros', slotId: s.id });
+    const hijos = u ? hijosRed(u.id) : [];
+    if (u && hijos.length > 0) {
+      // Hay gente real debajo de un espacio sin reclamar: se aplica la compresión
+      // confirmada por el cliente (rama izquierda asciende) y el espacio desaparece.
+      const plan = planComprimir(u, hijos);
+      if (plan.manual) {
+        informe.manuales.push(`Espacio 6-${s.posicion}: ${plan.manual}`);
+        continue;
+      }
+      if (!reasignarPreregistros(s)) {
+        informe.manuales.push(`Espacio 6-${s.posicion}: tiene una invitación y no hay ningún espacio libre en el nivel 5 para reasignarla.`);
+        continue;
+      }
+      if (s.status === 'INVITADO' && !(s.preregistros ?? []).length) informe.cancelaciones.push(`Enlace de invitación al espacio 6-${s.posicion} (sin nadie registrado todavía)`);
+      ops.push(...plan.ops);
+      ops.push({ op: 'deleteSlot', id: s.id });
+      borrarFila(u);
+      procesados.add(s.id);
+      informe.slotsNivel6Eliminados++;
+      informe.placeholdersLiberados++;
+      informe.compresiones.push({ espacio: `6-${s.posicion}`, personas: plan.nombres, detalle: plan.detalle });
+      continue;
+    }
+    if (!reasignarPreregistros(s)) {
+      informe.manuales.push(`Espacio 6-${s.posicion}: tiene una invitación y no hay ningún espacio libre en el nivel 5 para reasignarla.`);
+      continue;
+    }
+    if (s.status === 'INVITADO' && !(s.preregistros ?? []).length) informe.cancelaciones.push(`Enlace de invitación al espacio 6-${s.posicion} (sin nadie registrado todavía)`);
     ops.push({ op: 'deleteSlot', id: s.id });
     if (u) {
-      ops.push({ op: 'deleteUser', id: u.id });
+      borrarFila(u);
       informe.placeholdersLiberados++;
     }
     informe.slotsNivel6Eliminados++;
+  }
+
+  /**
+   * Regla confirmada por el cliente el 14 sept 2026 ("solo la rama izquierda"):
+   * al quitar la posición X, la cadena de hijos izquierdos asciende y cada uno
+   * hereda como hijo derecho el que tenía ORIGINALMENTE quien reemplaza.
+   * Las operaciones van en un orden que nunca choca con la restricción única
+   * (padre, lado) de la base de datos.
+   */
+  function planComprimir(x, hijosX) {
+    const izqDe = (id) => hijosRed(id).find((h) => h.ladoEnPadre === 'IZQUIERDA');
+    const derDe = (id) => hijosRed(id).find((h) => h.ladoEnPadre === 'DERECHA');
+    if (hijosX.some((h) => !['IZQUIERDA', 'DERECHA'].includes(h.ladoEnPadre))) return { manual: 'tiene un hijo sin lado definido. Revisar a mano.' };
+    const cadena = [x.id];
+    for (let a = izqDe(x.id); a && cadena.length < 5000; a = izqDe(a.id)) cadena.push(a.id);
+    const derechos = cadena.slice(0, -1).map((id) => derDe(id)?.id ?? null);
+    const ultimo = cadena[cadena.length - 1];
+    const ultimoDer = derDe(ultimo)?.id ?? null;
+    if (cadena.length > 1 && derechos[derechos.length - 1] && ultimoDer) {
+      return { manual: 'la compresión dejaría a una persona sin lugar directo (caso residual). Revisar a mano.' };
+    }
+    const cops = [];
+    // 1) la posición de X queda libre
+    cops.push({ op: 'updateUser', id: x.id, data: { padreRedId: null, ladoEnPadre: null }, compresion: true });
+    if (cadena.length === 1) {
+      const rr = derDe(x.id);
+      if (rr) cops.push({ op: 'updateUser', id: rr.id, data: { padreRedId: x.padreRedId, ladoEnPadre: x.ladoEnPadre }, compresion: true });
+    } else {
+      // 2) de abajo hacia arriba, cada derecho original pasa a ser hijo derecho del siguiente de la cadena
+      for (let i = cadena.length - 1; i >= 1; i--) {
+        const d = derechos[i - 1];
+        if (d) cops.push({ op: 'updateUser', id: d, data: { padreRedId: cadena[i], ladoEnPadre: 'DERECHA' }, compresion: true });
+      }
+      // 3) el primero de la cadena ocupa la posición de X
+      cops.push({ op: 'updateUser', id: cadena[1], data: { padreRedId: x.padreRedId, ladoEnPadre: x.ladoEnPadre }, compresion: true });
+    }
+    const nombres = hijosX.map((h) => nombreDe(h));
+    const detalle = cadena.length === 1
+      ? `${nombres.join(' y ')} sube(n) a ocupar su lugar`
+      : `${nombreDe(users.get(cadena[1]))} sube a ocupar su lugar${derDe(x.id) ? ` y ${nombreDe(derDe(x.id))} queda como su hijo derecho` : ''}`;
+    return { ops: cops, nombres, detalle };
   }
 
   // Socio y Socio Fundador desaparecen → Asociado
@@ -225,6 +334,8 @@ export function simularYVerificar(snapshot, ops) {
       slots.delete(o.id);
     } else if (o.op === 'updatePreregistro') {
       Object.assign(prereg.get(o.id), o.data);
+    } else if (o.op === 'deleteNotificaciones' || o.op === 'deleteRegaliasFantasma') {
+      // no afecta al árbol
     } else if (o.op === 'deletePreregistros') {
       for (const [id, p] of prereg) if (p.slotRestringidoId === o.slotId) prereg.delete(id);
     }
@@ -244,7 +355,7 @@ export function simularYVerificar(snapshot, ops) {
   const originales = new Map(snapshot.users.map((u) => [u.id, u]));
   const movidos = new Set();
   for (const o of ops) {
-    if (o.op !== 'updateUser' || !o.data.padreRedId) continue;
+    if (o.op !== 'updateUser' || !o.data.padreRedId || o.compresion) continue;
     const orig = originales.get(o.id);
     if (orig && orig.padreRedId !== o.data.padreRedId) movidos.add(o.id);
   }
@@ -259,7 +370,20 @@ export function simularYVerificar(snapshot, ops) {
     return false;
   };
   const despuesLista = [...users.values()];
+  // Zonas donde se aplicó la compresión: ahí la gente sí cambia de padre (es lo esperado).
+  const zonaComprimida = new Set();
+  for (const o of ops) {
+    if (o.op === 'updateUser' && o.compresion && o.data.padreRedId === null) {
+      const cola = [o.id];
+      zonaComprimida.add(o.id);
+      while (cola.length) {
+        const x = cola.shift();
+        for (const u of snapshot.users) if (u.padreRedId === x && !zonaComprimida.has(u.id)) { zonaComprimida.add(u.id); cola.push(u.id); }
+      }
+    }
+  }
   for (const u of antes) {
+    if (zonaComprimida.has(u.id)) continue;
     const ant = contarDescendientes(snapshot.users, u.id);
     const des = contarDescendientes(despuesLista, u.id);
     if (ant === des) continue;
@@ -274,6 +398,17 @@ export function simularYVerificar(snapshot, ops) {
   }
   // Total de personas reales en el árbol: no se pierde a nadie.
   if (despuesLista.filter((u) => !u.reservado).length !== antes.length) problemas.push('Cambió el total de personas reales');
+  // Ninguna preinscripción puede quedar apuntando a un espacio que ya no existe, y los
+  // espacios que reciben una invitación reasignada deben ser del nivel 5 y seguir libres.
+  for (const p of prereg.values()) {
+    if (p.slotRestringidoId && !slots.has(p.slotRestringidoId)) problemas.push(`La preinscripción ${p.id} quedó apuntando a un espacio inexistente`);
+  }
+  for (const o of ops) {
+    if (o.op === 'updateSlot' && o.reasignacion) {
+      const sl = slots.get(o.id);
+      if (!sl || sl.nivel !== 5 || sl.usuarioId == null) problemas.push(`Espacio ${o.id}: la invitación reasignada no cayó en un espacio reservado del nivel 5`);
+    }
+  }
   const quedan6 = [...slots.values()].filter((s) => s.nivel === 6).length;
   return { problemas, quedan6, final: { users: [...users.values()], slots: [...slots.values()] } };
 }
