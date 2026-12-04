@@ -1,7 +1,0 @@
-Respaldo de la base de datos de Club Machtia en archivos CSV
-Generado: 2026-12-04T00:41:38.541Z
-
-Un archivo por tabla; ábralos con Excel o Google Sheets.
-_RESUMEN.csv compara cuántas filas tenía cada tabla en la base contra las del archivo.
-No incluye contraseñas cifradas ni tokens de confirmación.
-Contiene datos personales: guárdelo en un lugar seguro.
