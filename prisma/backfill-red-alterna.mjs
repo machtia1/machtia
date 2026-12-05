@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { exigirConteoActivo } from './lib-conteo-pausado.mjs';
 
 const prisma = new PrismaClient();
 const RAMAS_POR_NODO = 8;
@@ -119,6 +120,7 @@ async function registrarRegaliasRedAlterna(nuevoUsuarioId) {
 // ---- Backfill ----
 
 async function main() {
+  exigirConteoActivo();
   console.log('== Backfill Red Alterna: árbol de 8 ramas (18 sept 2026) ==');
 
   // Usuarios ya aprobados antes de este cambio, que fueron invitados

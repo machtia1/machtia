@@ -1,5 +1,6 @@
 import { Suscripcion } from '@prisma/client';
 import { prisma } from './prisma';
+import { CONTEO_GANANCIAS_PAUSADO } from './conteoGanancias';
 
 // ============================================================
 // Red Alterna — Campaña de Lanzamiento
@@ -217,6 +218,9 @@ async function buscarEspacioLibreAlterna(
  * pagar si ya existen regalías registradas con este origenId.
  */
 export async function registrarRegaliasRedAlterna(nuevoUsuarioId: string): Promise<void> {
+  if (CONTEO_GANANCIAS_PAUSADO) {
+    return; // Conteo de ganancias pausado hasta nuevo aviso (ver src/lib/conteoGanancias.ts).
+  }
   if (!redAlternaActiva()) {
     return; // La campaña ya cerró, la Red General retoma el conteo.
   }
@@ -303,6 +307,7 @@ const MONTO_MINIMO_RESTRINGIDO = TABLAS.BASICA[1];
  */
 export async function registrarPagoSimuladoRestringido(usuarioId: string): Promise<boolean> {
   try {
+    if (CONTEO_GANANCIAS_PAUSADO) return false; // pausado hasta nuevo aviso
     if (!redAlternaActiva()) return false;
 
     const usuario = await prisma.user.findUnique({

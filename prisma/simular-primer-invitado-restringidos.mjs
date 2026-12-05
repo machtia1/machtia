@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { exigirConteoActivo } from './lib-conteo-pausado.mjs';
 
 const prisma = new PrismaClient();
 
@@ -62,6 +63,7 @@ function redAlternaActiva(fecha = new Date()) {
 }
 
 async function main() {
+  exigirConteoActivo();
   console.log('== Simulación de primer invitado — restringidos sin invitados (2 oct 2026) ==\n');
 
   if (!redAlternaActiva()) {

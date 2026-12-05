@@ -79,13 +79,13 @@ export default function AdminDatosBancarios() {
       <div className="flex items-start justify-between gap-3 flex-wrap mb-4">
         <div>
           <h1 className="text-[20px] font-bold">Datos bancarios de usuarios</h1>
-          <p className="text-[12.5px] text-[#6B7280]">Información cifrada en la base de datos; solo usted puede verla. Cada consulta queda registrada.</p>
+          <p className="text-[12.5px] text-[#6B7280]">Información cifrada en la base de datos; solo usted puede verla. Cada consulta queda registrada. El archivo CSV incluye a todos los usuarios con sus datos de pago y sus ganancias de la Red Alterna.</p>
         </div>
         <a
           href="/api/admin/datos-bancarios/exportar"
           className="h-10 px-4 rounded-xl bg-cm-primary text-white text-[13px] font-semibold inline-flex items-center gap-2"
         >
-          <Download size={14} /> Descargar CSV
+          <Download size={14} /> Descargar pagos y ganancias (CSV)
         </a>
       </div>
 

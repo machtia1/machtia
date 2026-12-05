@@ -3,48 +3,79 @@ import { cookies } from 'next/headers';
 import { verifySession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { leerDatosBancarios } from '@/lib/datosBancariosServidor';
+import {
+  GANANCIAS_VACIAS,
+  construirCsvPagosGanancias,
+  nombreArchivoPagosGanancias,
+  resumirGanancias,
+  type FilaExportacion,
+} from '@/lib/exportarPagosGanancias';
 
-// Evita que Excel interprete una celda como fórmula (=, +, -, @).
-function celda(v: unknown): string {
-  let t = v === null || v === undefined ? '' : String(v);
-  if (/^[=+\-@\t\r]/.test(t)) t = `'${t}`;
-  return `"${t.replace(/"/g, '""')}"`;
-}
+export const dynamic = 'force-dynamic';
 
-/** CSV con los datos descifrados de todos los usuarios, para preparar pagos. Solo Administrador. */
+/**
+ * CSV con los datos de pago (descifrados) y las ganancias de TODOS los usuarios,
+ * para preparar pagos. Solo Administrador. Los espacios reservados (sin persona
+ * real) no aparecen.
+ */
 export async function GET() {
   const token = cookies().get('session')?.value;
   const s = token ? verifySession(token) : null;
   if (!s || s.rol !== 'ADMINISTRADOR') return NextResponse.json({ error: 'No autorizado' }, { status: 403 });
 
-  const filas = await prisma.datosBancarios.findMany({
-    select: { usuarioId: true, usuario: { select: { nombre: true, apellido: true, correo: true } } },
-  });
-  const encabezado = ['Nombre', 'Correo', 'Tipo de cuenta', 'Banco', 'País del banco', 'CLABE / Cuenta', 'Beneficiario', 'Datos adicionales banco', 'Moneda wallet', 'Red wallet', 'Dirección wallet', 'Datos adicionales wallet'];
-  const lineas = [encabezado.map(celda).join(',')];
+  const [usuarios, conDatos, grupos] = await Promise.all([
+    prisma.user.findMany({
+      where: { reservado: false },
+      select: { id: true, nombre: true, apellido: true, correo: true, rol: true, suscripcion: true, status: true },
+      orderBy: [{ nombre: 'asc' }, { apellido: 'asc' }],
+    }),
+    prisma.datosBancarios.findMany({ select: { usuarioId: true } }),
+    prisma.regaliaRedAlterna.groupBy({
+      by: ['beneficiarioId', 'nivel', 'simulada'],
+      _sum: { monto: true },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const ganancias = resumirGanancias(
+    grupos.map((g) => ({
+      beneficiarioId: g.beneficiarioId,
+      nivel: g.nivel,
+      simulada: g.simulada,
+      monto: Number(g._sum.monto ?? 0),
+      cantidad: g._count._all,
+    }))
+  );
+  const idsConDatos = new Set(conDatos.map((c) => c.usuarioId));
+
   let fallidos = 0;
-  for (const f of filas) {
-    try {
-      const d = await leerDatosBancarios(f.usuarioId);
-      if (!d) continue;
-      lineas.push(
-        [
-          `${f.usuario.nombre} ${f.usuario.apellido}`.trim(),
-          f.usuario.correo,
-          d.banco ? (d.banco.tipo === 'MEXICO' ? 'México (CLABE)' : 'Internacional') : '',
-          d.banco?.banco, d.banco?.pais, d.banco?.cuenta, d.banco?.titular, d.banco?.adicionales,
-          d.wallet?.moneda, d.wallet?.red, d.wallet?.direccion, d.wallet?.adicionales,
-        ].map(celda).join(',')
-      );
-    } catch {
-      fallidos++;
+  const filas: FilaExportacion[] = [];
+  for (const u of usuarios) {
+    let datosPago: FilaExportacion['datosPago'] = null;
+    if (idsConDatos.has(u.id)) {
+      try {
+        datosPago = await leerDatosBancarios(u.id);
+      } catch {
+        datosPago = 'ERROR';
+        fallidos++;
+      }
     }
+    filas.push({
+      nombre: `${u.nombre} ${u.apellido}`.replace(/\s+/g, ' ').trim(),
+      correo: u.correo,
+      rol: u.rol,
+      suscripcion: u.suscripcion,
+      estado: u.status,
+      datosPago,
+      ganancias: ganancias.get(u.id) ?? GANANCIAS_VACIAS,
+    });
   }
-  console.info(`[datos-bancarios] admin ${s.userId} exportó ${lineas.length - 1} registros (${fallidos} con error)`);
-  return new NextResponse('﻿' + lineas.join('\r\n'), {
+
+  console.info(`[pagos-ganancias] admin ${s.userId} exportó ${filas.length} usuarios (${idsConDatos.size} con datos de pago, ${fallidos} con error)`);
+  return new NextResponse(construirCsvPagosGanancias(filas), {
     headers: {
       'Content-Type': 'text/csv; charset=utf-8',
-      'Content-Disposition': 'attachment; filename="datos-bancarios.csv"',
+      'Content-Disposition': `attachment; filename="${nombreArchivoPagosGanancias()}"`,
       'Cache-Control': 'no-store',
     },
   });

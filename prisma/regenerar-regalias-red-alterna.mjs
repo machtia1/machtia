@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client';
+import { exigirConteoActivo } from './lib-conteo-pausado.mjs';
 
 const prisma = new PrismaClient();
 
@@ -89,6 +90,7 @@ async function regenerarParaOrigen(nuevoUsuario) {
 }
 
 async function main() {
+  exigirConteoActivo();
   console.log('== Regeneración de regalías Red Alterna perdidas por el reset del 20 sept 2026 ==\n');
 
   const usuarios = await prisma.user.findMany({
