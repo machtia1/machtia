@@ -15,3 +15,6 @@ Archivos
 - src/components/BloqueoPago.tsx (aviso)
 - src/app/home/layout.tsx (lo aplica solo a lo de después del login)
 - El bloqueo anterior de todo el sitio (BLOQUEO_ACTIVO en src/app/layout.tsx) sigue apagado.
+
+Estado 5 dic 2026: DESACTIVADO (BLOQUEO_POR_FALTA_DE_PAGO = false) como favor al cliente.
+Si no paga el lunes 7 dic, volver a poner `true`.

@@ -9,4 +9,4 @@
  * de sesión, el registro y las invitaciones siguen funcionando. No toca la base
  * de datos, las regalías, los correos ni ningún dato de nadie.
  */
-export const BLOQUEO_POR_FALTA_DE_PAGO = true;
+export const BLOQUEO_POR_FALTA_DE_PAGO = false;
