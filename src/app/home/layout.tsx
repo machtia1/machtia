@@ -1,6 +1,8 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { verifySession } from '@/lib/auth';
+import { BLOQUEO_POR_FALTA_DE_PAGO } from '@/lib/bloqueoPago';
+import BloqueoPago, { ID_CONTENIDO_BLOQUEABLE } from '@/components/BloqueoPago';
 
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
   const token = cookies().get('session')?.value;
@@ -8,6 +10,18 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
 
   if (!session) {
     redirect('/');
+  }
+
+  // Aviso de bloqueo por falta de pago (se apaga en src/lib/bloqueoPago.ts).
+  if (BLOQUEO_POR_FALTA_DE_PAGO) {
+    return (
+      <>
+        <div id={ID_CONTENIDO_BLOQUEABLE} aria-hidden="true">
+          {children}
+        </div>
+        <BloqueoPago />
+      </>
+    );
   }
 
   return <>{children}</>;
