@@ -16,7 +16,8 @@ const TARJETA_SELECT = {
   estadoCurso: true,
   modalidad: true,
   precio: true,
-  _count: { select: { lecciones: true } },
+  rapido: true,
+  _count: { select: { lecciones: true, clases: true } },
 } as const;
 
 /**

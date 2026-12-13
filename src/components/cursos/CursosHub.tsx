@@ -32,6 +32,7 @@ import LoadingLogo from '@/components/LoadingLogo';
 import TarjetaCurso, { CATEGORIA_LABEL, NIVEL_LABEL, TarjetaClaseCorta, TarjetaCursoData } from './TarjetaCurso';
 import CuestionarioRuta, { RutaData } from './CuestionarioRuta';
 import EstadoVacio from './EstadoVacio';
+import MisDescargas from './MisDescargas';
 import { IlustracionHero, IlustracionRuta } from './Ilustraciones';
 import { CATEGORIA_ESTILO, ESTILO_CATEGORIA_DEFECTO, abreviarCantidad, formatearDuracion } from './categorias';
 
@@ -456,7 +457,9 @@ export default function CursosHub({ tipo }: { tipo: 'CURSO' | 'TALLER' }) {
             ) : (
               <div className="flex flex-col gap-3">
                 {[principal, ...masEnProgreso].map((c) => {
+                  const conClases = !c.rapido && (c._count.clases ?? 0) > 0;
                   const total = c._count.lecciones;
+                  const nClases = c._count.clases ?? 0;
                   const hechas = c.leccionesCompletadas ?? Math.round((c.progreso / 100) * total);
                   const dur = formatearDuracion(c.duracionMinutos);
                   return (
@@ -473,7 +476,7 @@ export default function CursosHub({ tipo }: { tipo: 'CURSO' | 'TALLER' }) {
                         <div className="min-w-0 flex-1">
                           <h3 className="text-[14px] font-bold leading-snug line-clamp-2">{c.titulo}</h3>
                           <p className="text-[12px] text-[#6B7280] mt-0.5">
-                            {hechas} de {total} {total === 1 ? 'clase completada' : 'clases completadas'}
+                            {hechas} de {total} {total === 1 ? 'lección vista' : 'lecciones vistas'}
                           </p>
                           <div className="flex items-center gap-3 mt-2">
                             <div className="flex-1">
@@ -486,7 +489,7 @@ export default function CursosHub({ tipo }: { tipo: 'CURSO' | 'TALLER' }) {
                       <div className="flex items-center justify-between sm:justify-end gap-4 sm:gap-5 sm:pl-5 sm:border-l border-[#EEF0F5]">
                         <div className="flex sm:flex-col gap-3 sm:gap-1 text-[12px] text-[#6B7280]">
                           <span className="flex items-center gap-1.5">
-                            <MonitorPlay size={13} className="text-[#9297A6]" /> {total} {total === 1 ? 'clase' : 'clases'}
+                            <MonitorPlay size={13} className="text-[#9297A6]" /> {conClases ? nClases : total} {conClases ? (nClases === 1 ? 'clase' : 'clases') : total === 1 ? 'lección' : 'lecciones'}
                           </span>
                           {dur && (
                             <span className="flex items-center gap-1.5">
@@ -810,6 +813,9 @@ export default function CursosHub({ tipo }: { tipo: 'CURSO' | 'TALLER' }) {
               )}
             </div>
           </section>
+
+          {/* Mis descargas */}
+          <MisDescargas filtro={(d) => d.modalidad === 'PLATAFORMA' && d.tipo === tipo} />
 
           {/* Instructores */}
           <section className="mb-8">

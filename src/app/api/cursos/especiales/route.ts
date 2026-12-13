@@ -44,7 +44,8 @@ export async function GET(request: Request) {
       estadoCurso: true,
       precio: true,
       instructor: { select: { nombre: true, fotoUrl: true } },
-      _count: { select: { lecciones: true } },
+      rapido: true,
+  _count: { select: { lecciones: true, clases: true } },
     },
   });
 

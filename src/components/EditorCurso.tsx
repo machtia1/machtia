@@ -3,25 +3,32 @@
 import { useEffect, useState } from 'react';
 import LoadingLogo from './LoadingLogo';
 import SubirArchivo from './SubirArchivo';
-import { duracionVideoMinutos, formatearMB } from '@/lib/subidaDirecta';
+import { duracionVideoSegundos, formatearMB } from '@/lib/subidaDirecta';
 import { MONEDA_CURSOS } from '@/lib/preciosCursos';
+import EditorPreguntas from './EditorPreguntas';
+import {
+  LIMITES,
+  MODOS_PREGUNTAS,
+  formatearSegundos,
+  revisarDuracionLeccion,
+  topePreguntas,
+  type AccionAlAgotar,
+  type PoliticaRespuesta,
+} from '@/lib/estructuraCurso';
 import {
   CATEGORIAS,
   PORTADA_ALTO,
   PORTADA_ANCHO,
-  MAX_MODULOS,
-  MAX_OPCIONES,
-  MAX_PREGUNTAS,
-  MIN_OPCIONES,
   NIVELES_PAYLOAD,
+  claseVacia,
   cursoVacio,
   faltantesParaPublicar,
-  moduloVacio,
-  preguntaVacia,
+  leccionVacia,
+  minutosTotales,
   validarCurso,
+  type ClasePayload,
   type CursoPayload,
-  type ModuloPayload,
-  type PreguntaPayload,
+  type LeccionPayload,
 } from '@/lib/cursosProfesor';
 
 const campo =
@@ -56,7 +63,8 @@ export default function EditorCurso({
   const [guardando, setGuardando] = useState(false);
   const [errores, setErrores] = useState<string[]>([]);
   const [resultado, setResultado] = useState<{ publicado: boolean; faltan: string[]; oculto: boolean } | null>(null);
-  const [nombresVideo, setNombresVideo] = useState<Record<number, string>>({});
+  const [nombresVideo, setNombresVideo] = useState<Record<string, string>>({});
+  const [anterior, setAnterior] = useState(false);
   const [ocultoAdmin, setOcultoAdmin] = useState(false);
 
   useEffect(() => {
@@ -67,6 +75,7 @@ export default function EditorCurso({
         if (d.datos) {
           setDatos(d.datos);
           setOcultoAdmin(!!d.ocultoPorAdmin);
+          setAnterior(!!d.estructuraAnterior);
         }
       })
       .catch(() => setErrores(['No se pudo cargar el curso.']))
@@ -74,47 +83,67 @@ export default function EditorCurso({
   }, [cursoId]);
 
   const cambiar = (parcial: Partial<CursoPayload>) => setDatos((d) => ({ ...d, ...parcial }));
-  const cambiarModulo = (i: number, parcial: Partial<ModuloPayload>) =>
-    setDatos((d) => ({ ...d, modulos: d.modulos.map((m, k) => (k === i ? { ...m, ...parcial } : m)) }));
-  const cambiarPregunta = (i: number, j: number, parcial: Partial<PreguntaPayload>) =>
+  const cambiarClase = (i: number, parcial: Partial<ClasePayload>) =>
+    setDatos((d) => ({ ...d, clases: d.clases.map((c, k) => (k === i ? { ...c, ...parcial } : c)) }));
+  const cambiarLeccionDeClase = (i: number, k: number, parcial: Partial<LeccionPayload>) =>
     setDatos((d) => ({
       ...d,
-      modulos: d.modulos.map((m, k) =>
-        k === i ? { ...m, preguntas: m.preguntas.map((q, n) => (n === j ? { ...q, ...parcial } : q)) } : m
-      ),
+      clases: d.clases.map((c, n) => (n === i ? { ...c, lecciones: c.lecciones.map((l, m) => (m === k ? { ...l, ...parcial } : l)) } : c)),
     }));
+  const cambiarLeccionRapida = (k: number, parcial: Partial<LeccionPayload>) =>
+    setDatos((d) => ({ ...d, lecciones: d.lecciones.map((l, m) => (m === k ? { ...l, ...parcial } : l)) }));
 
-  function ajustarNumModulos(n: number) {
+  function ajustarNumClases(n: number) {
     setDatos((d) => {
-      const modulos = d.modulos.slice(0, n);
-      while (modulos.length < n) modulos.push(moduloVacio());
-      return { ...d, modulos };
+      const clases = d.clases.slice(0, n);
+      while (clases.length < n) clases.push(claseVacia());
+      return { ...d, clases };
     });
   }
 
-  function ajustarNumPreguntas(i: number, n: number) {
+  function ajustarNumLecciones(i: number, n: number) {
     setDatos((d) => ({
       ...d,
-      modulos: d.modulos.map((m, k) => {
-        if (k !== i) return m;
-        const preguntas = m.preguntas.slice(0, n);
-        while (preguntas.length < n) preguntas.push(preguntaVacia());
-        return { ...m, preguntas };
+      clases: d.clases.map((c, k) => {
+        if (k !== i) return c;
+        const lecciones = c.lecciones.slice(0, n);
+        while (lecciones.length < n) lecciones.push(leccionVacia());
+        return { ...c, lecciones };
       }),
     }));
   }
 
-  function ajustarNumOpciones(i: number, j: number, n: number) {
-    const q = datos.modulos[i].preguntas[j];
-    const opciones = q.opciones.slice(0, n);
-    while (opciones.length < n) opciones.push('');
-    cambiarPregunta(i, j, { opciones, correctas: q.correctas.filter((c) => c < n) });
+  function ajustarNumRapidas(n: number) {
+    setDatos((d) => {
+      const lecciones = d.lecciones.slice(0, n);
+      while (lecciones.length < n) lecciones.push(leccionVacia());
+      return { ...d, lecciones };
+    });
   }
 
-  function alternarCorrecta(i: number, j: number, k: number) {
-    const q = datos.modulos[i].preguntas[j];
-    const correctas = q.correctas.includes(k) ? q.correctas.filter((c) => c !== k) : [...q.correctas, k].sort((a, b) => a - b);
-    cambiarPregunta(i, j, { correctas });
+  /** Cambia entre Curso completo (con Clases) y Curso Rápido (lecciones sueltas). */
+  function cambiarFormato(rapido: boolean) {
+    setDatos((d) => {
+      if (d.rapido === rapido) return d;
+      if (rapido) {
+        const lecciones = d.lecciones.length ? d.lecciones : [leccionVacia(), leccionVacia()];
+        return { ...d, rapido: true, lecciones, modoPreguntas: d.modoPreguntas === 'POR_CLASE' ? 'ENTRE_LECCIONES' : d.modoPreguntas };
+      }
+      const clases = d.clases.length ? d.clases : [claseVacia(), claseVacia()];
+      return { ...d, rapido: false, clases };
+    });
+  }
+
+  /** Revisa la duración ANTES de subir: cada lección de 5 a 15 min (el Curso Rápido, 10 a 40 en total). */
+  async function revisarVideoLeccion(archivo: File): Promise<string | null> {
+    const seg = await duracionVideoSegundos(archivo);
+    return revisarDuracionLeccion(seg);
+  }
+
+  async function subirLeccion(url: string, archivo: File, alCambiar: (p: Partial<LeccionPayload>) => void, clave: string) {
+    const seg = await duracionVideoSegundos(archivo);
+    alCambiar({ videoUrl: url, duracionSegundos: seg });
+    setNombresVideo((n) => ({ ...n, [clave]: `${archivo.name} · ${formatearMB(archivo.size)} · ${formatearSegundos(seg)} min` }));
   }
 
   async function guardar() {
@@ -136,7 +165,8 @@ export default function EditorCurso({
         return;
       }
       setId(data.id);
-      // Recarga para conservar los ids de los módulos (así los cambios siguientes no duplican nada).
+      setAnterior(false);
+      // Recarga para conservar los ids de Clases y Lecciones (así los cambios siguientes no duplican nada).
       const fresco = await fetch(`/api/profesor/cursos/${data.id}`).then((r) => r.json()).catch(() => null);
       if (fresco?.datos) {
         setDatos(fresco.datos);
@@ -181,6 +211,14 @@ export default function EditorCurso({
       {ocultoAdmin && !resultado && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 text-amber-800 px-4 py-3 text-[13.5px]">
           Un administrador tiene este curso oculto por ahora.
+        </div>
+      )}
+
+      {anterior && (
+        <div role="note" data-testid="aviso-estructura-anterior" className="rounded-xl border border-amber-300 bg-amber-50 text-amber-900 px-4 py-3 text-[13px]">
+          <p className="font-semibold mb-0.5">Este curso tiene la estructura anterior (archivado)</p>
+          Ahora los cursos se organizan en Clases y Lecciones. Tus datos generales se conservan; vuelve a subir los videos con la nueva estructura y, al guardar,
+          el curso se publica de nuevo. Mientras tanto no aparece para los alumnos; sus inscripciones y constancias se conservan.
         </div>
       )}
 
@@ -293,7 +331,7 @@ export default function EditorCurso({
               <p className="text-[11.5px] text-[#6B7280] mt-1.5">
                 {datos.estadoCurso === 'PROXIMAMENTE'
                   ? 'Se anuncia con su portada, temario y tráiler, pero nadie puede cursarlo todavía.'
-                  : 'Para publicarlo necesita el video de cada módulo.'}
+                  : 'Para publicarlo necesita el video de cada Lección.'}
               </p>
             </div>
             <div>
@@ -337,109 +375,234 @@ export default function EditorCurso({
         </div>
       </Tarjeta>
 
-      <Tarjeta titulo="2. Módulos">
-        <div className="mb-4 max-w-[220px]">
-          <label htmlFor="curso-num-modulos" className={etiquetaCss}>Número de módulos</label>
-          <select id="curso-num-modulos" value={datos.modulos.length} onChange={(e) => ajustarNumModulos(Number(e.target.value))} className={campo}>
-            {Array.from({ length: MAX_MODULOS + 1 }, (_, k) => k).filter((n) => n >= (datos.estadoCurso === 'PROXIMAMENTE' ? 0 : 1)).map((n) => (
-              <option key={n} value={n}>{n}</option>
-            ))}
-          </select>
-        </div>
-
-        <div className="flex flex-col gap-4">
-          {datos.modulos.map((m, i) => (
-            <div key={i} data-testid={`modulo-${i + 1}`} className="border border-[#E4E7EE] rounded-xl p-4 bg-[#FAFBFD]">
-              <h3 className="text-[14.5px] font-semibold mb-3">Módulo {i + 1}</h3>
-              <div className="flex flex-col gap-4">
-                <div>
-                  <label htmlFor={`mod-${i}-titulo`} className={etiquetaCss}>Título del módulo</label>
-                  <input id={`mod-${i}-titulo`} value={m.titulo} onChange={(e) => cambiarModulo(i, { titulo: e.target.value })} maxLength={120} className={campo} />
-                </div>
-
-                <SubirArchivo
-                  tipo="video"
-                  userId={userId}
-                  etiqueta="Video del módulo (MP4, hasta 200 MB)"
-                  textoBoton="Subir video"
-                  accept="video/mp4"
-                  actual={m.videoUrl ? nombresVideo[i] ?? 'Video cargado' : undefined}
-                  alSubir={async (url, archivo) => {
-                    const dur = await duracionVideoMinutos(archivo);
-                    cambiarModulo(i, { videoUrl: url, duracionMinutos: dur });
-                    setNombresVideo((n) => ({ ...n, [i]: `${archivo.name} · ${formatearMB(archivo.size)} · ${dur} min` }));
-                  }}
-                />
-
-                <div className="max-w-[220px]">
-                  <label htmlFor={`mod-${i}-numpreg`} className={etiquetaCss}>Número de preguntas</label>
-                  <select id={`mod-${i}-numpreg`} value={m.preguntas.length} onChange={(e) => ajustarNumPreguntas(i, Number(e.target.value))} className={campo}>
-                    {Array.from({ length: MAX_PREGUNTAS + 1 }, (_, k) => k).map((n) => (
-                      <option key={n} value={n}>{n}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {m.preguntas.map((q, j) => (
-                  <fieldset key={j} data-testid={`pregunta-${i + 1}-${j + 1}`} className="border border-[#E4E7EE] rounded-xl p-3.5 bg-white">
-                    <legend className="text-[13px] font-semibold px-1">Pregunta {j + 1}</legend>
-                    <div className="flex flex-col gap-3">
-                      <div>
-                        <label htmlFor={`q-${i}-${j}-texto`} className={etiquetaCss}>Pregunta</label>
-                        <input id={`q-${i}-${j}-texto`} value={q.texto} onChange={(e) => cambiarPregunta(i, j, { texto: e.target.value })} maxLength={500} className={campo} />
-                      </div>
-                      <div className="max-w-[220px]">
-                        <label htmlFor={`q-${i}-${j}-numop`} className={etiquetaCss}>Número de opciones</label>
-                        <select id={`q-${i}-${j}-numop`} value={q.opciones.length} onChange={(e) => ajustarNumOpciones(i, j, Number(e.target.value))} className={campo}>
-                          {Array.from({ length: MAX_OPCIONES - MIN_OPCIONES + 1 }, (_, k) => k + MIN_OPCIONES).map((n) => (
-                            <option key={n} value={n}>{n}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <div className="flex flex-col gap-2">
-                        <p className="text-[12px] text-[#6B7280]">Escribe las opciones y marca la o las respuestas correctas.</p>
-                        {q.opciones.map((o, k) => (
-                          <div key={k} className="flex items-center gap-2.5">
-                            <input
-                              type="checkbox"
-                              aria-label={`Marcar opción ${k + 1} como correcta`}
-                              checked={q.correctas.includes(k)}
-                              onChange={() => alternarCorrecta(i, j, k)}
-                              className="h-5 w-5 accent-[#2E3192] shrink-0"
-                            />
-                            <input
-                              aria-label={`Opción ${k + 1} de la pregunta ${j + 1}`}
-                              value={o}
-                              onChange={(e) => cambiarPregunta(i, j, { opciones: q.opciones.map((x, n) => (n === k ? e.target.value : x)) })}
-                              maxLength={300}
-                              placeholder={`Opción ${k + 1}`}
-                              className={campo}
-                            />
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </fieldset>
-                ))}
-              </div>
+      <Tarjeta titulo="2. Estructura: Clases y Lecciones">
+        {datos.modalidad !== 'ESPECIAL' && (
+          <div className="mb-4">
+            <p className={etiquetaCss}>Formato</p>
+            <div className="grid sm:grid-cols-2 gap-2.5">
+              {[
+                { rapido: false, t: 'Curso completo', d: 'De 2 a 12 Clases; cada Clase con 2 a 4 Lecciones de 5 a 15 min.' },
+                { rapido: true, t: datos.tipo === 'TALLER' ? 'Taller Rápido' : 'Curso Rápido', d: 'De 2 a 6 Lecciones sueltas, sin Clases; de 10 a 40 min en total.' },
+              ].map((o) => (
+                <label
+                  key={String(o.rapido)}
+                  className={`cursor-pointer rounded-xl border p-3.5 text-[13px] ${datos.rapido === o.rapido ? 'border-cm-primary bg-cm-primary/5 ring-2 ring-cm-primary/15' : 'border-[#D8DCE6] bg-white'}`}
+                >
+                  <input type="radio" name="formato" className="sr-only" checked={datos.rapido === o.rapido} onChange={() => cambiarFormato(o.rapido)} data-testid={o.rapido ? 'formato-rapido' : 'formato-completo'} />
+                  <span className="block font-semibold text-[14px]">{o.t}</span>
+                  <span className="text-[#6B7280]">{o.d}</span>
+                </label>
+              ))}
             </div>
-          ))}
-        </div>
+          </div>
+        )}
+
+        {!datos.rapido ? (
+          <>
+            <div className="mb-4 max-w-[220px]">
+              <label htmlFor="curso-num-clases" className={etiquetaCss}>Número de Clases</label>
+              <select id="curso-num-clases" value={datos.clases.length} onChange={(e) => ajustarNumClases(Number(e.target.value))} className={campo}>
+                {Array.from({ length: LIMITES.CLASES_MAX + 1 }, (_, k) => k)
+                  .filter((n) => n >= (datos.estadoCurso === 'PROXIMAMENTE' ? 0 : LIMITES.CLASES_MIN))
+                  .map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-4">
+              {datos.clases.map((c, i) => (
+                <div key={i} data-testid={`clase-${i + 1}`} className="border border-[#E4E7EE] rounded-xl p-4 bg-[#FAFBFD]">
+                  <h3 className="text-[14.5px] font-semibold mb-3">Clase {i + 1}</h3>
+                  <div className="flex flex-col gap-4">
+                    <div>
+                      <label htmlFor={`cl-${i}-titulo`} className={etiquetaCss}>Título de la Clase</label>
+                      <input id={`cl-${i}-titulo`} value={c.titulo} onChange={(e) => cambiarClase(i, { titulo: e.target.value })} maxLength={120} className={campo} />
+                    </div>
+                    <div className="max-w-[220px]">
+                      <label htmlFor={`cl-${i}-numlec`} className={etiquetaCss}>Número de Lecciones</label>
+                      <select id={`cl-${i}-numlec`} value={c.lecciones.length} onChange={(e) => ajustarNumLecciones(i, Number(e.target.value))} className={campo}>
+                        {Array.from({ length: LIMITES.LECCIONES_POR_CLASE_MAX - LIMITES.LECCIONES_POR_CLASE_MIN + 1 }, (_, k) => k + LIMITES.LECCIONES_POR_CLASE_MIN).map((n) => (
+                          <option key={n} value={n}>{n}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {c.lecciones.map((l, k) => (
+                      <div key={k} data-testid={`leccion-${i + 1}-${k + 1}`} className="border border-[#E4E7EE] rounded-xl p-3.5 bg-white flex flex-col gap-3">
+                        <h4 className="text-[13.5px] font-semibold">Lección {k + 1}</h4>
+                        <div>
+                          <label htmlFor={`le-${i}-${k}-titulo`} className={etiquetaCss}>Título de la Lección</label>
+                          <input id={`le-${i}-${k}-titulo`} value={l.titulo} onChange={(e) => cambiarLeccionDeClase(i, k, { titulo: e.target.value })} maxLength={120} className={campo} />
+                        </div>
+                        <SubirArchivo
+                          tipo="video"
+                          userId={userId}
+                          etiqueta="Video de la Lección (MP4, hasta 200 MB; de 5 a 15 minutos)"
+                          textoBoton="Subir video"
+                          accept="video/mp4"
+                          actual={l.videoUrl ? nombresVideo[`${i}-${k}`] ?? `Video cargado${l.duracionSegundos ? ` · ${formatearSegundos(l.duracionSegundos)} min` : ''}` : undefined}
+                          revisarAntes={revisarVideoLeccion}
+                          alSubir={(url, archivo) => subirLeccion(url, archivo, (p) => cambiarLeccionDeClase(i, k, p), `${i}-${k}`)}
+                        />
+                        {datos.modoPreguntas === 'ENTRE_LECCIONES' && (
+                          <EditorPreguntas
+                            idBase={`${i + 1}-${k + 1}`}
+                            etiqueta="Preguntas al terminar esta Lección"
+                            max={LIMITES.PREGUNTAS_ENTRE_LECCIONES}
+                            preguntas={l.preguntas}
+                            alCambiar={(preguntas) => cambiarLeccionDeClase(i, k, { preguntas })}
+                          />
+                        )}
+                      </div>
+                    ))}
+
+                    {datos.modoPreguntas === 'POR_CLASE' && (
+                      <EditorPreguntas
+                        idBase={`clase-${i + 1}`}
+                        etiqueta="Preguntas al terminar esta Clase"
+                        max={LIMITES.PREGUNTAS_POR_CLASE}
+                        preguntas={c.preguntas}
+                        alCambiar={(preguntas) => cambiarClase(i, { preguntas })}
+                      />
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="mb-4 max-w-[220px]">
+              <label htmlFor="curso-num-rapidas" className={etiquetaCss}>Número de Lecciones</label>
+              <select id="curso-num-rapidas" value={datos.lecciones.length} onChange={(e) => ajustarNumRapidas(Number(e.target.value))} className={campo}>
+                {Array.from({ length: LIMITES.RAPIDO_LECCIONES_MAX + 1 }, (_, k) => k)
+                  .filter((n) => n >= (datos.estadoCurso === 'PROXIMAMENTE' ? 0 : LIMITES.RAPIDO_LECCIONES_MIN))
+                  .map((n) => (
+                    <option key={n} value={n}>{n}</option>
+                  ))}
+              </select>
+              <p className="text-[11.5px] text-[#6B7280] mt-1.5" data-testid="total-rapido">Duración total: {minutosTotales(datos)} min (debe estar entre 10 y 40).</p>
+            </div>
+            <div className="flex flex-col gap-4">
+              {datos.lecciones.map((l, k) => (
+                <div key={k} data-testid={`leccion-${k + 1}`} className="border border-[#E4E7EE] rounded-xl p-4 bg-[#FAFBFD] flex flex-col gap-3">
+                  <h3 className="text-[14.5px] font-semibold">Lección {k + 1}</h3>
+                  <div>
+                    <label htmlFor={`lr-${k}-titulo`} className={etiquetaCss}>Título de la Lección</label>
+                    <input id={`lr-${k}-titulo`} value={l.titulo} onChange={(e) => cambiarLeccionRapida(k, { titulo: e.target.value })} maxLength={120} className={campo} />
+                  </div>
+                  <SubirArchivo
+                    tipo="video"
+                    userId={userId}
+                    etiqueta="Video de la Lección (MP4, hasta 200 MB; de 5 a 15 minutos)"
+                    textoBoton="Subir video"
+                    accept="video/mp4"
+                    actual={l.videoUrl ? nombresVideo[`r-${k}`] ?? `Video cargado${l.duracionSegundos ? ` · ${formatearSegundos(l.duracionSegundos)} min` : ''}` : undefined}
+                    revisarAntes={revisarVideoLeccion}
+                    alSubir={(url, archivo) => subirLeccion(url, archivo, (p) => cambiarLeccionRapida(k, p), `r-${k}`)}
+                  />
+                  {datos.modoPreguntas === 'ENTRE_LECCIONES' && (
+                    <EditorPreguntas
+                      idBase={`r${k + 1}`}
+                      etiqueta="Preguntas al terminar esta Lección"
+                      max={LIMITES.PREGUNTAS_ENTRE_LECCIONES}
+                      preguntas={l.preguntas}
+                      alCambiar={(preguntas) => cambiarLeccionRapida(k, { preguntas })}
+                    />
+                  )}
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </Tarjeta>
 
-      <Tarjeta titulo="3. Calificación y archivos">
-        <div className="grid sm:grid-cols-2 gap-4 mb-5">
+      <Tarjeta titulo="3. Preguntas, calificación y archivos">
+        <div className="flex flex-col gap-5 mb-5">
           <div>
-            <label htmlFor="curso-cal-min" className={etiquetaCss}>Calificación mínima para aprobar</label>
-            <input id="curso-cal-min" type="number" min={0} value={Number.isFinite(datos.calificacionMinima) ? datos.calificacionMinima : ''} onChange={(e) => cambiar({ calificacionMinima: e.target.value === '' ? NaN : Number(e.target.value) })} className={campo} />
+            <label htmlFor="curso-modo-preg" className={etiquetaCss}>¿Dónde van las preguntas?</label>
+            <select
+              id="curso-modo-preg"
+              value={datos.modoPreguntas}
+              onChange={(e) => cambiar({ modoPreguntas: e.target.value as CursoPayload['modoPreguntas'] })}
+              className={campo}
+            >
+              {MODOS_PREGUNTAS.filter((m) => !(datos.rapido && m.valor === 'POR_CLASE')).map((m) => (
+                <option key={m.valor} value={m.valor}>{m.texto}</option>
+              ))}
+            </select>
+            <p className="text-[11.5px] text-[#6B7280] mt-1.5">
+              {MODOS_PREGUNTAS.find((m) => m.valor === datos.modoPreguntas)?.ayuda}{' '}
+              {datos.modoPreguntas !== 'SIN_PREGUNTAS' && 'Si hay preguntas, son obligatorias para avanzar en Modo Estudiante.'}
+            </p>
           </div>
-          <div>
-            <label htmlFor="curso-cal-max" className={etiquetaCss}>Calificación máxima</label>
-            <input id="curso-cal-max" type="number" min={1} value={Number.isFinite(datos.calificacionMaxima) ? datos.calificacionMaxima : ''} onChange={(e) => cambiar({ calificacionMaxima: e.target.value === '' ? NaN : Number(e.target.value) })} className={campo} />
-          </div>
+
+          {datos.modoPreguntas === 'AL_FINAL' && (
+            <EditorPreguntas
+              idBase="final"
+              etiqueta="Preguntas al final del curso"
+              max={topePreguntas('AL_FINAL')}
+              preguntas={datos.preguntasFinales}
+              alCambiar={(preguntasFinales) => cambiar({ preguntasFinales })}
+            />
+          )}
+
+          {datos.modoPreguntas !== 'SIN_PREGUNTAS' && (
+            <>
+              <div className="grid sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="curso-cal-min" className={etiquetaCss}>Calificación mínima para aprobar</label>
+                  <input id="curso-cal-min" type="number" min={0} value={Number.isFinite(datos.calificacionMinima) ? datos.calificacionMinima : ''} onChange={(e) => cambiar({ calificacionMinima: e.target.value === '' ? NaN : Number(e.target.value) })} className={campo} />
+                </div>
+                <div>
+                  <label htmlFor="curso-cal-max" className={etiquetaCss}>Calificación máxima</label>
+                  <input id="curso-cal-max" type="number" min={1} value={Number.isFinite(datos.calificacionMaxima) ? datos.calificacionMaxima : ''} onChange={(e) => cambiar({ calificacionMaxima: e.target.value === '' ? NaN : Number(e.target.value) })} className={campo} />
+                </div>
+              </div>
+              <p className="text-[11.5px] text-[#6B7280] -mt-3">
+                La calificación de cada bloque es el promedio ponderado según los puntos de cada pregunta.
+              </p>
+
+              <div>
+                <label htmlFor="curso-politica" className={etiquetaCss}>Al contestar las preguntas</label>
+                <select
+                  id="curso-politica"
+                  value={datos.politicaRespuesta}
+                  onChange={(e) => cambiar({ politicaRespuesta: e.target.value as PoliticaRespuesta })}
+                  className={campo}
+                >
+                  <option value="MOSTRAR_RESPUESTAS">Mostrar las respuestas correctas después de responder</option>
+                  <option value="REINTENTOS">Dar hasta 3 intentos antes de avanzar</option>
+                </select>
+              </div>
+
+              {datos.politicaRespuesta === 'REINTENTOS' && (
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div>
+                    <label htmlFor="curso-intentos" className={etiquetaCss}>Número de intentos</label>
+                    <select id="curso-intentos" value={datos.maxIntentos} onChange={(e) => cambiar({ maxIntentos: Number(e.target.value) })} className={campo}>
+                      {Array.from({ length: LIMITES.INTENTOS_MAX }, (_, k) => k + 1).map((n) => (
+                        <option key={n} value={n}>{n}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="curso-accion" className={etiquetaCss}>Si agota los intentos sin aprobar</label>
+                    <select id="curso-accion" value={datos.accionAlAgotar} onChange={(e) => cambiar({ accionAlAgotar: e.target.value as AccionAlAgotar })} className={campo}>
+                      <option value="AVANZAR">Dejarlo avanzar</option>
+                      <option value="REPETIR_LECCION">Repetir la Lección</option>
+                      {!datos.rapido && <option value="REPETIR_CLASE">Repetir la Clase</option>}
+                    </select>
+                    <p className="text-[11.5px] text-[#6B7280] mt-1.5">En las preguntas del final del curso siempre puede terminar.</p>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
         <p className="text-[12px] text-[#6B7280] mb-5">
-          Al terminar todos los módulos y aprobar, el alumno recibe su certificado automáticamente.
+          Quien termine el curso, en Modo Estudiante o en Modo Monitor, recibe su Constancia automáticamente (sin calificación impresa).
         </p>
 
         <label className="flex items-center gap-2.5 text-[14px] font-medium mb-3 cursor-pointer">
@@ -490,7 +653,7 @@ export default function EditorCurso({
         </button>
         <p className="text-[12px] text-[#6B7280]">
           Se publica solo al guardarlo si tiene portada, título y duración
-          {datos.estadoCurso === 'ACTIVO' ? ' y el video de todos sus módulos' : ' (en Próximamente no hace falta el material)'}.
+          {datos.estadoCurso === 'ACTIVO' ? ' y el video de todas sus Lecciones' : ' (en Próximamente no hace falta el material)'}.
         </p>
       </div>
     </div>

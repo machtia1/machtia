@@ -23,7 +23,9 @@ export async function GET() {
       activo: true,
       borrador: true,
       ocultoPorAdmin: true,
-      _count: { select: { lecciones: true, inscripciones: true } },
+      rapido: true,
+      estructuraAnterior: true,
+      _count: { select: { lecciones: true, clases: true, inscripciones: true } },
     },
   });
   return NextResponse.json({ cursos: cursos.map((c) => ({ ...c, precio: c.precio === null ? null : Number(c.precio) })) });

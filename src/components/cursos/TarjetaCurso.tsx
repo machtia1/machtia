@@ -33,7 +33,8 @@ export interface TarjetaCursoData {
   modalidad?: string;
   /** Solo viene cuando el precio debe mostrarse a esta persona. */
   precio?: number | null;
-  _count: { lecciones: number };
+  rapido?: boolean;
+  _count: { lecciones: number; clases?: number };
 }
 
 /** Portada 16:9 con degradado de marca cuando el curso aún no tiene imagen. */
@@ -82,7 +83,10 @@ export default function TarjetaCurso({
   conInstructor?: boolean;
 }) {
   const duracion = formatearDuracion(curso.duracionMinutos);
-  const clases = curso._count.lecciones;
+  // Cursos completos: se cuentan las Clases; Rápidos y contenido anterior: las Lecciones.
+  const conClases = !curso.rapido && (curso._count.clases ?? 0) > 0;
+  const clases = conClases ? (curso._count.clases as number) : curso._count.lecciones;
+  const unidad = conClases ? ['clase', 'clases'] : ['lección', 'lecciones'];
 
   return (
     <Link
@@ -123,7 +127,7 @@ export default function TarjetaCurso({
 
         <div className="flex items-center gap-3 mt-2 text-[11px] text-[#6B7280]">
           <span className="flex items-center gap-1" data-testid="tarjeta-clases">
-            <MonitorPlay size={12} className="text-[#9297A6]" /> {clases} {clases === 1 ? 'clase' : 'clases'}
+            <MonitorPlay size={12} className="text-[#9297A6]" /> {clases} {clases === 1 ? unidad[0] : unidad[1]}
           </span>
           {duracion && (
             <span className="flex items-center gap-1">

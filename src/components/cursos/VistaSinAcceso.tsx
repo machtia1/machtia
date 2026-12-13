@@ -22,7 +22,8 @@ export interface DatosSinAcceso {
   precio: number | null;
   moneda: string;
   instructor: { nombre: string; especialidad: string; fotoUrl: string | null } | null;
-  lecciones: { id: string; titulo: string; duracionMinutos: number }[];
+  clases?: { id: string; titulo: string; orden: number }[];
+  lecciones: { id: string; titulo: string; duracionMinutos: number; claseId?: string | null }[];
 }
 
 /**
@@ -155,21 +156,31 @@ export default function VistaSinAcceso({
         </div>
 
         <aside className="bg-white border border-[#E4E7EE] rounded-2xl p-4 h-fit">
-          <h2 className="text-[14px] font-semibold mb-3">Clases del curso</h2>
+          <h2 className="text-[14px] font-semibold mb-3">Contenido del curso</h2>
           {curso.lecciones.length === 0 ? (
-            <p className="text-[12.5px] text-[#6B7280]">Las clases se anunciarán cuando el curso esté listo.</p>
+            <p className="text-[12.5px] text-[#6B7280]">El contenido se anunciará cuando el curso esté listo.</p>
           ) : (
-            <ol className="flex flex-col gap-1.5">
-              {curso.lecciones.map((l, i) => (
-                <li key={l.id} className="flex items-center gap-2.5 text-[12.5px] bg-[#F7F8FC] rounded-lg px-3 py-2">
-                  <Lock size={12} className="text-[#9CA3AF] shrink-0" />
-                  <span className="min-w-0 flex-1 truncate">
-                    {i + 1}. {l.titulo}
-                  </span>
-                  <span className="text-[11px] text-[#9CA3AF] shrink-0">{l.duracionMinutos} min</span>
-                </li>
+            <div className="flex flex-col gap-3">
+              {(curso.clases && curso.clases.length > 0
+                ? curso.clases.map((c) => ({ clave: c.id, titulo: `Clase ${c.orden} · ${c.titulo}`, ls: curso.lecciones.filter((l) => l.claseId === c.id) }))
+                : [{ clave: 'todas', titulo: '', ls: curso.lecciones }]
+              ).map((g) => (
+                <div key={g.clave}>
+                  {g.titulo && <p className="text-[12.5px] font-semibold mb-1.5">{g.titulo}</p>}
+                  <ol className="flex flex-col gap-1.5">
+                    {g.ls.map((l, i) => (
+                      <li key={l.id} className="flex items-center gap-2.5 text-[12.5px] bg-[#F7F8FC] rounded-lg px-3 py-2">
+                        <Lock size={12} className="text-[#9CA3AF] shrink-0" />
+                        <span className="min-w-0 flex-1 truncate">
+                          {i + 1}. {l.titulo}
+                        </span>
+                        <span className="text-[11px] text-[#9CA3AF] shrink-0">{l.duracionMinutos} min</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
               ))}
-            </ol>
+            </div>
           )}
           <p className="text-[11.5px] text-[#6B7280] mt-3">
             {proximamente ? 'El contenido se habilitará cuando el curso esté disponible.' : 'El contenido se habilita al comprar el curso.'}

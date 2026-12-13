@@ -20,11 +20,14 @@ interface CursoResumen {
   activo: boolean;
   borrador: boolean;
   ocultoPorAdmin: boolean;
-  _count: { lecciones: number; inscripciones: number };
+  rapido: boolean;
+  estructuraAnterior: boolean;
+  _count: { lecciones: number; clases: number; inscripciones: number };
 }
 
 function etiquetaPublicacion(c: CursoResumen): { texto: string; css: string } {
   if (c.ocultoPorAdmin) return { texto: 'Oculto por administrador', css: 'bg-red-50 border-red-200 text-red-700' };
+  if (c.estructuraAnterior) return { texto: 'Archivado · estructura anterior', css: 'bg-slate-100 border-slate-300 text-slate-700' };
   if (c.borrador) return { texto: 'Borrador', css: 'bg-amber-50 border-amber-300 text-amber-700' };
   return { texto: 'Publicado', css: 'bg-emerald-50 border-emerald-300 text-emerald-700' };
 }
@@ -274,7 +277,11 @@ export default function MisCursosProfesor({ userId }: { userId: string }) {
                   <span className={`self-start text-[10.5px] font-bold uppercase px-2 py-0.5 rounded-full border ${e.css}`}>{e.texto}</span>
                   <h3 className="text-[15px] font-semibold leading-snug">{c.titulo}</h3>
                   <p className="text-[12px] text-[#6B7280]">
-                    {c._count.lecciones} módulo{c._count.lecciones !== 1 ? 's' : ''}
+                    {c.estructuraAnterior
+                      ? 'Vuelve a subirlo con Clases y Lecciones'
+                      : c.rapido
+                      ? `${c._count.lecciones} ${c._count.lecciones !== 1 ? 'lecciones' : 'lección'}`
+                      : `${c._count.clases} ${c._count.clases !== 1 ? 'clases' : 'clase'} · ${c._count.lecciones} ${c._count.lecciones !== 1 ? 'lecciones' : 'lección'}`}
                     {c.horas ? ` · ${c.horas} h` : ''} · {c._count.inscripciones} alumno{c._count.inscripciones !== 1 ? 's' : ''}
                   </p>
                   <PrecioEditable curso={c} alCambiar={cargar} />

@@ -10,7 +10,7 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
   if (!s) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
   const cert = await prisma.certificado.findFirst({
     where: { usuarioId: s.userId, cursoId: params.id },
-    select: { folio: true, calificacion: true, calificacionMaxima: true, emitidoEn: true },
+    select: { folio: true, emitidoEn: true },
   });
   if (!cert) return NextResponse.json({ error: 'Aún no tienes certificado de este curso' }, { status: 404 });
   return NextResponse.json({ certificado: cert });

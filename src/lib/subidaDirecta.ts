@@ -71,6 +71,27 @@ export function duracionVideoMinutos(file: File): Promise<number> {
   });
 }
 
+/** Duración exacta del video en segundos, leída del propio archivo (0 si no se pudo leer). */
+export function duracionVideoSegundos(file: File): Promise<number> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    let terminado = false;
+    const fin = (seg: number) => {
+      if (terminado) return;
+      terminado = true;
+      clearTimeout(espera);
+      URL.revokeObjectURL(url);
+      resolve(seg);
+    };
+    const espera = setTimeout(() => fin(0), 8000);
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => fin(Number.isFinite(v.duration) && v.duration > 0 ? Math.round(v.duration) : 0);
+    v.onerror = () => fin(0);
+    v.src = url;
+  });
+}
+
 /** Revisa que la portada mida exactamente 1920×1080 px. Devuelve un mensaje de error o null. */
 export function revisarMedidasPortada(file: File): Promise<string | null> {
   return new Promise((resolve) => {

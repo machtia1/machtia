@@ -6,6 +6,7 @@ import { BookOpen, CheckCircle2, Clock, Hourglass, MonitorPlay, Search, Shopping
 import LoadingLogo from '@/components/LoadingLogo';
 import { formatearPrecio } from '@/lib/preciosCursos';
 import { CATEGORIA_LABEL, NIVEL_LABEL } from './TarjetaCurso';
+import MisDescargas from './MisDescargas';
 import EstadoVacio from './EstadoVacio';
 import { IlustracionHero } from './Ilustraciones';
 import { CATEGORIA_ESTILO, ESTILO_CATEGORIA_DEFECTO, NIVEL_ESTILO, abreviarCantidad, formatearDuracion } from './categorias';
@@ -25,7 +26,8 @@ interface CursoEspecial {
   precio: number | null;
   comprado: boolean;
   instructor: { nombre: string; fotoUrl?: string | null } | null;
-  _count: { lecciones: number };
+  rapido?: boolean;
+  _count: { lecciones: number; clases?: number };
 }
 
 const FILTROS = [
@@ -198,7 +200,8 @@ export default function CursosEspeciales() {
             const proximamente = c.estadoCurso === 'PROXIMAMENTE';
             const minutos = c.duracionMinutos || Math.round((c.horas ?? 0) * 60);
             const duracion = formatearDuracion(minutos);
-            const clases = c._count.lecciones;
+            const conClases = !c.rapido && (c._count.clases ?? 0) > 0;
+            const clases = conClases ? (c._count.clases as number) : c._count.lecciones;
             const nivel = c.nivel ? NIVEL_ESTILO[c.nivel] : null;
             return (
               <Link
@@ -235,7 +238,7 @@ export default function CursosEspeciales() {
                   <p className="text-[12.5px] text-[#6B7280] line-clamp-2">{c.descripcionBreve}</p>
                   <div className="flex items-center gap-3 text-[11.5px] text-[#6B7280]">
                     <span className="flex items-center gap-1">
-                      <MonitorPlay size={12} className="text-[#9297A6]" /> {clases} {clases === 1 ? 'clase' : 'clases'}
+                      <MonitorPlay size={12} className="text-[#9297A6]" /> {clases} {conClases ? (clases === 1 ? 'clase' : 'clases') : clases === 1 ? 'lección' : 'lecciones'}
                     </span>
                     {duracion && (
                       <span className="flex items-center gap-1">
@@ -279,6 +282,10 @@ export default function CursosEspeciales() {
           })}
         </div>
       )}
+
+      <div className="mt-8">
+        <MisDescargas filtro={(d) => d.modalidad === 'ESPECIAL'} />
+      </div>
     </div>
   );
 }

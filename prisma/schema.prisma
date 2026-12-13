@@ -128,6 +128,7 @@ model User {
   certificados        Certificado[]
   datosBancarios      DatosBancarios?
   compras             CompraCurso[]
+  descargasCursos     DescargaCurso[]
 
   // true si un Administrador la eliminó definitivamente de la Red de
   // Usuarios ("Eliminar definitivo + comprimir"). Conserva la cuenta
@@ -551,6 +552,24 @@ model Curso {
   precio     Decimal?       @db.Decimal(10, 2)
   trailerUrl String?
 
+  // ---- Estructura por Clases (Etapa 2, dic 2026) ----
+  // Curso: 2-12 Clases de 2-4 Lecciones (5-15 min c/u). Curso/Taller Rápido
+  // ("rapido"): 2-6 Lecciones sueltas, sin Clases, 10-40 min en total.
+  rapido            Boolean           @default(false)
+  // Dónde van las preguntas (las configura el Profesor al cargar el curso).
+  modoPreguntas     ModoPreguntas     @default(ENTRE_LECCIONES)
+  // Qué pasa al responder: ver las respuestas correctas, o hasta N intentos.
+  politicaRespuesta PoliticaRespuesta @default(REINTENTOS)
+  maxIntentos       Int               @default(3)
+  accionAlAgotar    AccionAlAgotar    @default(AVANZAR)
+  // true: curso de un Profesor creado con la estructura anterior (sin Clases).
+  // Se archivó al migrar; el Profesor lo vuelve a subir con la nueva estructura.
+  estructuraAnterior Boolean          @default(false)
+
+  clases          Clase[]
+  preguntasFinales PreguntaModulo[]
+  descargas       DescargaCurso[]
+
   lecciones     Leccion[]
   inscripciones InscripcionCurso[]
   eventos       EventoCurso[]
@@ -566,10 +585,29 @@ model Curso {
   @@index([modalidad, activo])
 }
 
+// Una Clase agrupa de 2 a 4 Lecciones (solo en Cursos/Talleres completos).
+model Clase {
+  id       String @id @default(cuid())
+  cursoId  String
+  curso    Curso  @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  titulo   String
+  orden    Int
+
+  lecciones Leccion[]
+  preguntas PreguntaModulo[]
+
+  @@unique([cursoId, orden])
+}
+
 model Leccion {
   id     String      @id @default(cuid())
   cursoId String
   curso   Curso       @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  // Clase a la que pertenece (null en Cursos Rápidos y en contenido anterior).
+  claseId String?
+  clase   Clase?      @relation(fields: [claseId], references: [id], onDelete: Cascade)
+  // Duración exacta del video, leída del archivo al subirlo.
+  duracionSegundos Int?
 
   titulo          String
   orden           Int
@@ -587,16 +625,25 @@ model Leccion {
 
 // Pregunta de opción múltiple de un módulo (máximo 4 por módulo).
 // "correctas" guarda las posiciones (0, 1, 2...) de las respuestas correctas.
+// Según el modo de preguntas del curso, cada pregunta pertenece a UNA lección
+// (aparece al terminarla), a una Clase (al terminar la Clase) o al curso (al final).
 model PreguntaModulo {
-  id        String  @id @default(cuid())
-  leccionId String
-  leccion   Leccion @relation(fields: [leccionId], references: [id], onDelete: Cascade)
+  id        String   @id @default(cuid())
+  leccionId String?
+  leccion   Leccion? @relation(fields: [leccionId], references: [id], onDelete: Cascade)
+  claseId   String?
+  clase     Clase?   @relation(fields: [claseId], references: [id], onDelete: Cascade)
+  cursoId   String?
+  curso     Curso?   @relation(fields: [cursoId], references: [id], onDelete: Cascade)
   orden     Int
   texto     String
-  opciones  String[]
-  correctas Int[]
+  opciones  String[] // de 2 a 6
+  correctas Int[]    // de 1 a 2: acierta con una o con las dos
+  puntos    Int      @default(1)
 
   @@unique([leccionId, orden])
+  @@unique([claseId, orden])
+  @@unique([cursoId, orden])
 }
 
 // Archivos adicionales de un curso (solo si el profesor lo activa).
@@ -626,8 +673,13 @@ model InscripcionCurso {
   // src/lib/cursos.ts) — null hasta que la presente.
   calificacionEvaluacion Int?
 
+  // Cómo está cursando: Estudiante (con preguntas) o Monitor (solo ve los videos).
+  // null = todavía no elige. Cada modo lleva su avance; al cambiar se reinicia.
+  modo                 ModoVisualizacion?
+
   leccionesCompletadas LeccionCompletada[]
   resultadosModulo     ResultadoModulo[]
+  resultadosBloque     ResultadoBloque[]
   certificado          Certificado?
 
   inscritoEn      DateTime @default(now())
@@ -684,6 +736,41 @@ model ResultadoModulo {
   @@unique([inscripcionId, leccionId])
 }
 
+// Resultado de UN bloque de preguntas de una inscripción. "bloque" es
+// "L:<leccionId>" (al terminar una lección), "C:<claseId>" (al terminar una
+// Clase) o "F:<cursoId>" (al final del curso).
+model ResultadoBloque {
+  id            String           @id @default(cuid())
+  inscripcionId String
+  inscripcion   InscripcionCurso @relation(fields: [inscripcionId], references: [id], onDelete: Cascade)
+  bloque        String
+
+  mejorNota     Int     @default(0)
+  ultimaNota    Int     @default(0)
+  intentos      Int     @default(0)
+  // resuelto = ya se puede avanzar (aprobó, o se agotaron los intentos y el
+  // Profesor decidió dejar avanzar, o se mostraron las respuestas).
+  resuelto      Boolean @default(false)
+  aprobado      Boolean @default(false)
+  actualizadoEn DateTime @updatedAt
+
+  @@unique([inscripcionId, bloque])
+}
+
+// Cursos que la persona guardó en "Mis descargas" (la descarga sin internet
+// llegará con la App).
+model DescargaCurso {
+  id        String   @id @default(cuid())
+  usuarioId String
+  usuario   User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  cursoId   String
+  curso     Curso    @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  creadoEn  DateTime @default(now())
+
+  @@unique([usuarioId, cursoId])
+  @@index([usuarioId])
+}
+
 // Constancia que se emite sola cuando el alumno termina todos los módulos
 // y su promedio alcanza la calificación mínima del curso. Guarda una copia
 // de los datos (nombre, curso, instructor) para que la constancia no
@@ -702,7 +789,8 @@ model Certificado {
   tituloCurso    String
   instructor     String?
   horas          Float?
-  calificacion   Int
+  // La constancia es la misma en Modo Estudiante y Modo Monitor: sin calificación.
+  calificacion   Int?
   calificacionMaxima Int @default(100)
   emitidoEn      DateTime @default(now())
 
@@ -724,6 +812,29 @@ model DatosBancarios {
 
   creadoEn      DateTime @default(now())
   actualizadoEn DateTime @updatedAt
+}
+
+enum ModoPreguntas {
+  ENTRE_LECCIONES // hasta 2 preguntas al terminar cada lección
+  POR_CLASE       // hasta 8 preguntas acumuladas al terminar cada Clase
+  AL_FINAL        // todas las preguntas al final del curso
+  SIN_PREGUNTAS
+}
+
+enum PoliticaRespuesta {
+  MOSTRAR_RESPUESTAS // se muestran las correctas después de responder
+  REINTENTOS         // hasta N intentos para alcanzar la calificación mínima
+}
+
+enum AccionAlAgotar {
+  AVANZAR
+  REPETIR_LECCION
+  REPETIR_CLASE
+}
+
+enum ModoVisualizacion {
+  ESTUDIANTE
+  MONITOR
 }
 
 enum ModalidadCurso {

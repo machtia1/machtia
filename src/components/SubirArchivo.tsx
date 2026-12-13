@@ -13,10 +13,12 @@ interface Props {
   /** Texto con el nombre/estado del archivo ya subido (si lo hay). */
   actual?: string;
   alSubir: (url: string, archivo: File) => void;
+  /** Revisión extra ANTES de subir (por ejemplo, la duración del video). Devuelve un mensaje de error o null. */
+  revisarAntes?: (archivo: File) => Promise<string | null>;
 }
 
 /** Botón de subida directa con barra de avance y mensajes claros de error. */
-export default function SubirArchivo({ tipo, userId, etiqueta, textoBoton, accept, actual, alSubir }: Props) {
+export default function SubirArchivo({ tipo, userId, etiqueta, textoBoton, accept, actual, alSubir, revisarAntes }: Props) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [progreso, setProgreso] = useState<number | null>(null);
@@ -36,6 +38,14 @@ export default function SubirArchivo({ tipo, userId, etiqueta, textoBoton, accep
       const medidas = await revisarMedidasPortada(archivo);
       if (medidas) {
         setError(medidas);
+        e.target.value = '';
+        return;
+      }
+    }
+    if (revisarAntes) {
+      const problemaExtra = await revisarAntes(archivo);
+      if (problemaExtra) {
+        setError(problemaExtra);
         e.target.value = '';
         return;
       }
