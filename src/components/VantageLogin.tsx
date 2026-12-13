@@ -165,7 +165,9 @@ export default function VantageLogin() {
                 <button
                   type="button"
                   className="pass-toggle"
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => setShowPass((v) => !v)}
+                  aria-pressed={showPass}
                   aria-label={showPass ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                 >
                   {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
@@ -450,6 +452,9 @@ export default function VantageLogin() {
           font-size: 14px;
           outline: none;
         }
+        .pass-wrap .field-input {
+          padding-right: 46px;
+        }
         .field-input::placeholder {
           color: rgba(255, 255, 255, 0.32);
         }
@@ -463,11 +468,13 @@ export default function VantageLogin() {
         }
         .pass-toggle {
           position: absolute;
-          right: 8px;
+          right: 5px;
           top: 50%;
           transform: translateY(-50%);
-          width: 26px;
-          height: 26px;
+          width: 34px;
+          height: 34px;
+          cursor: pointer;
+          -webkit-tap-highlight-color: transparent;
           border-radius: 50%;
           border: none;
           background: #2563eb;

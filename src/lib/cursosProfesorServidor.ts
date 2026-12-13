@@ -77,7 +77,12 @@ export async function guardarCursoProfesor(
   const publicado = publicable && !ocultoPorAdmin;
   const primeraPublicacion = publicable && (!existente || existente.borrador);
 
+  const modalidadFinal = (existente ? existente.modalidad : datos.modalidad) as 'PLATAFORMA' | 'ESPECIAL';
+
   const camposCurso = {
+    // Curso (teórico) o Taller (práctico). Los cursos especiales siempre son "Curso".
+    tipo: (modalidadFinal === 'ESPECIAL' ? 'CURSO' : datos.tipo) as 'CURSO' | 'TALLER',
+    nivel: datos.nivel as never,
     titulo: datos.titulo,
     descripcionBreve: datos.tema,
     descripcionLarga: datos.temario || null,
@@ -90,7 +95,7 @@ export async function guardarCursoProfesor(
     calificacionMaxima: datos.calificacionMaxima,
     permiteArchivos: datos.permiteArchivos,
     // La modalidad se elige al crear el curso y ya no cambia.
-    modalidad: (existente ? existente.modalidad : datos.modalidad) as 'PLATAFORMA' | 'ESPECIAL',
+    modalidad: modalidadFinal,
     estadoCurso: datos.estadoCurso,
     precio: datos.precio,
     trailerUrl: datos.trailerUrl || null,
@@ -103,7 +108,7 @@ export async function guardarCursoProfesor(
   return prisma.$transaction(async (tx) => {
     const curso = existente
       ? await tx.curso.update({ where: { id: existente.id }, data: camposCurso })
-      : await tx.curso.create({ data: { ...camposCurso, tipo: 'CURSO', autorId } });
+      : await tx.curso.create({ data: { ...camposCurso, autorId } });
 
     // ----- Módulos (cada uno es una lección de tipo video) -----
     const actuales = await tx.leccion.findMany({ where: { cursoId: curso.id }, select: { id: true } });
@@ -175,6 +180,8 @@ export async function leerCursoProfesor(autorId: string, cursoId: string) {
     ocultoPorAdmin: curso.ocultoPorAdmin,
     datos: {
       modalidad: curso.modalidad,
+      tipo: curso.tipo === 'TALLER' ? 'TALLER' : 'CURSO',
+      nivel: curso.nivel,
       estadoCurso: curso.estadoCurso,
       precio: curso.precio === null ? null : Number(curso.precio),
       trailerUrl: curso.trailerUrl ?? '',

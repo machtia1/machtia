@@ -48,6 +48,14 @@ export interface ArchivoPayload {
 
 export type ModalidadPayload = 'PLATAFORMA' | 'ESPECIAL';
 export type EstadoCursoPayload = 'ACTIVO' | 'PROXIMAMENTE';
+/** Curso = más teórico · Taller = más práctico (teoría-práctica). */
+export type TipoContenidoPayload = 'CURSO' | 'TALLER';
+export type NivelPayload = 'BASICO' | 'INTERMEDIO' | 'AVANZADO';
+export const NIVELES_PAYLOAD: { valor: NivelPayload; texto: string }[] = [
+  { valor: 'BASICO', texto: 'Básico' },
+  { valor: 'INTERMEDIO', texto: 'Intermedio' },
+  { valor: 'AVANZADO', texto: 'Avanzado' },
+];
 
 /** La portada debe ser PNG de exactamente 1920 × 1080 px y pesar máximo 5 MB. */
 export const PORTADA_ANCHO = 1920;
@@ -56,6 +64,9 @@ export const MAX_PORTADA_BYTES = 5 * 1024 * 1024;
 
 export interface CursoPayload {
   modalidad: ModalidadPayload;
+  /** Curso o Taller (solo aplica a contenido de plataforma). */
+  tipo: TipoContenidoPayload;
+  nivel: NivelPayload;
   estadoCurso: EstadoCursoPayload;
   /** Precio (plataforma) o precio sugerido (especial). null = sin precio. */
   precio: number | null;
@@ -83,6 +94,8 @@ export interface PerfilPayload {
 export function cursoVacio(): CursoPayload {
   return {
     modalidad: 'PLATAFORMA',
+    tipo: 'CURSO',
+    nivel: 'BASICO',
     estadoCurso: 'ACTIVO',
     precio: null,
     trailerUrl: '',
@@ -135,6 +148,8 @@ export function validarCurso(entrada: unknown): ResultadoValidacion {
   const calMax = entero(p.calificacionMaxima);
 
   const modalidad: ModalidadPayload = p.modalidad === 'ESPECIAL' ? 'ESPECIAL' : 'PLATAFORMA';
+  const tipo: TipoContenidoPayload = p.tipo === 'TALLER' ? 'TALLER' : 'CURSO';
+  const nivel: NivelPayload = p.nivel === 'INTERMEDIO' || p.nivel === 'AVANZADO' ? p.nivel : 'BASICO';
   const estadoCurso: EstadoCursoPayload = p.estadoCurso === 'PROXIMAMENTE' ? 'PROXIMAMENTE' : 'ACTIVO';
   const precio = leerPrecio(p.precio);
   const trailerUrl = esUrlHttps(p.trailerUrl) ? p.trailerUrl : '';
@@ -217,7 +232,7 @@ export function validarCurso(entrada: unknown): ResultadoValidacion {
     publicable,
     limpio:
       errores.length === 0
-        ? { modalidad, estadoCurso, precio: Number.isNaN(precio) ? null : precio, trailerUrl, titulo, categoria, tema, temario, horas, portadaUrl, calificacionMinima: calMin, calificacionMaxima: calMax, permiteArchivos, modulos, archivos }
+        ? { modalidad, tipo, nivel, estadoCurso, precio: Number.isNaN(precio) ? null : precio, trailerUrl, titulo, categoria, tema, temario, horas, portadaUrl, calificacionMinima: calMin, calificacionMaxima: calMax, permiteArchivos, modulos, archivos }
         : null,
   };
 }

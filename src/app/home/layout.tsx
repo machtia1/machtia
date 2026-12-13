@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { verifySession } from '@/lib/auth';
 import { BLOQUEO_POR_FALTA_DE_PAGO } from '@/lib/bloqueoPago';
+import BarraNavegacion from '@/components/BarraNavegacion';
 import BloqueoPago, { ID_CONTENIDO_BLOQUEABLE } from '@/components/BloqueoPago';
 
 export default function HomeLayout({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
     return (
       <>
         <div id={ID_CONTENIDO_BLOQUEABLE} aria-hidden="true">
+          <BarraNavegacion />
           {children}
         </div>
         <BloqueoPago />
@@ -24,5 +26,10 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
     );
   }
 
-  return <>{children}</>;
+  return (
+    <>
+      <BarraNavegacion />
+      {children}
+    </>
+  );
 }

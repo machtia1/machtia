@@ -11,10 +11,14 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const q = searchParams.get('q')?.trim();
   const estado = searchParams.get('estado'); // 'ACTIVO' | 'PROXIMAMENTE'
+  const categoria = searchParams.get('categoria');
   const { session } = await sesionConTipoCuenta();
 
   const where: Record<string, unknown> = { modalidad: 'ESPECIAL', activo: true };
   if (estado === 'ACTIVO' || estado === 'PROXIMAMENTE') where.estadoCurso = estado;
+  if (categoria && ['NEGOCIOS', 'FINANZAS', 'MARKETING', 'SALUD', 'IDIOMAS', 'HABILIDADES_DIGITALES'].includes(categoria)) {
+    where.categoria = categoria;
+  }
   if (q) {
     where.OR = [
       { titulo: { contains: q, mode: 'insensitive' } },
@@ -32,11 +36,14 @@ export async function GET(request: Request) {
       descripcionBreve: true,
       portadaUrl: true,
       categoria: true,
+      nivel: true,
+      calificacionPromedio: true,
+      numCalificaciones: true,
       horas: true,
       duracionMinutos: true,
       estadoCurso: true,
       precio: true,
-      instructor: { select: { nombre: true } },
+      instructor: { select: { nombre: true, fotoUrl: true } },
       _count: { select: { lecciones: true } },
     },
   });

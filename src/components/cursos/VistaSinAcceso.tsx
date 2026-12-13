@@ -155,9 +155,9 @@ export default function VistaSinAcceso({
         </div>
 
         <aside className="bg-white border border-[#E4E7EE] rounded-2xl p-4 h-fit">
-          <h2 className="text-[14px] font-semibold mb-3">Módulos del curso</h2>
+          <h2 className="text-[14px] font-semibold mb-3">Clases del curso</h2>
           {curso.lecciones.length === 0 ? (
-            <p className="text-[12.5px] text-[#6B7280]">Los módulos se anunciarán cuando el curso esté listo.</p>
+            <p className="text-[12.5px] text-[#6B7280]">Las clases se anunciarán cuando el curso esté listo.</p>
           ) : (
             <ol className="flex flex-col gap-1.5">
               {curso.lecciones.map((l, i) => (

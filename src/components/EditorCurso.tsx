@@ -13,6 +13,7 @@ import {
   MAX_OPCIONES,
   MAX_PREGUNTAS,
   MIN_OPCIONES,
+  NIVELES_PAYLOAD,
   cursoVacio,
   faltantesParaPublicar,
   moduloVacio,
@@ -171,7 +172,7 @@ export default function EditorCurso({
           {resultado.publicado
             ? datos.modalidad === 'ESPECIAL'
             ? '✅ Curso guardado y publicado: ya aparece en Cursos Especiales.'
-            : '✅ Curso guardado y publicado: ya aparece en la sección Cursos.'
+            : `✅ ${datos.tipo === 'TALLER' ? 'Taller guardado y publicado: ya aparece en la sección Talleres.' : 'Curso guardado y publicado: ya aparece en la sección Cursos.'}`
             : resultado.oculto
             ? 'Curso guardado, pero un administrador lo tiene oculto por ahora.'
             : `Curso guardado como borrador. Para publicarlo falta: ${resultado.faltan.join(', ')}.`}
@@ -235,6 +236,38 @@ export default function EditorCurso({
                 onChange={(e) => cambiar({ horas: e.target.value === '' ? NaN : Number(e.target.value) })}
                 className={campo}
               />
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            {datos.modalidad !== 'ESPECIAL' && (
+              <div>
+                <label htmlFor="curso-tipo" className={etiquetaCss}>Tipo de contenido</label>
+                <select
+                  id="curso-tipo"
+                  value={datos.tipo}
+                  onChange={(e) => cambiar({ tipo: e.target.value as 'CURSO' | 'TALLER' })}
+                  className={campo}
+                >
+                  <option value="CURSO">Curso — más teórico</option>
+                  <option value="TALLER">Taller — más práctico (teoría y práctica)</option>
+                </select>
+                <p className="text-[11.5px] text-[#6B7280] mt-1.5">
+                  {datos.tipo === 'TALLER' ? 'Aparecerá en la sección Talleres.' : 'Aparecerá en la sección Cursos.'}
+                </p>
+              </div>
+            )}
+            <div>
+              <label htmlFor="curso-nivel" className={etiquetaCss}>Nivel</label>
+              <select
+                id="curso-nivel"
+                value={datos.nivel}
+                onChange={(e) => cambiar({ nivel: e.target.value as 'BASICO' | 'INTERMEDIO' | 'AVANZADO' })}
+                className={campo}
+              >
+                {NIVELES_PAYLOAD.map((n) => (
+                  <option key={n.valor} value={n.valor}>{n.texto}</option>
+                ))}
+              </select>
             </div>
           </div>
           <div>

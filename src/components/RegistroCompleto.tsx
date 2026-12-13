@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import CampoPassword from '@/components/CampoPassword';
 import { useRouter } from 'next/navigation';
 import { PAISES, ESTADOS_MEXICO, ladaPorPais } from '@/lib/ubicaciones';
 import LoadingLogo from './LoadingLogo';
@@ -381,21 +382,21 @@ export default function RegistroCompleto({ token }: { token: string }) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-[10.5px] font-bold uppercase tracking-wide text-white/45 mb-1.5">Contraseña</label>
-              <input
-                type="password"
+              <CampoPassword
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mínimo 8 caracteres"
-                className="w-full h-[46px] px-3.5 rounded-xl bg-white/5 border border-white/[0.14] text-white text-[14px] outline-none focus:border-[#38bdf8] focus:ring-2 focus:ring-[#38bdf8]/20"
+                autoComplete="new-password"
+                inputClassName="w-full h-[46px] px-3.5 rounded-xl bg-white/5 border border-white/[0.14] text-white text-[14px] outline-none focus:border-[#38bdf8] focus:ring-2 focus:ring-[#38bdf8]/20"
               />
             </div>
             <div>
               <label className="block text-[10.5px] font-bold uppercase tracking-wide text-white/45 mb-1.5">Confirmar contraseña</label>
-              <input
-                type="password"
+              <CampoPassword
                 value={confirmarPassword}
                 onChange={(e) => setConfirmarPassword(e.target.value)}
-                className="w-full h-[46px] px-3.5 rounded-xl bg-white/5 border border-white/[0.14] text-white text-[14px] outline-none focus:border-[#38bdf8] focus:ring-2 focus:ring-[#38bdf8]/20"
+                autoComplete="new-password"
+                inputClassName="w-full h-[46px] px-3.5 rounded-xl bg-white/5 border border-white/[0.14] text-white text-[14px] outline-none focus:border-[#38bdf8] focus:ring-2 focus:ring-[#38bdf8]/20"
               />
             </div>
           </div>

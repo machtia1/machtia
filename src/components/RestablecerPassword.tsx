@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import CampoPassword from '@/components/CampoPassword';
 import { useRouter } from 'next/navigation';
 import LoadingLogo from './LoadingLogo';
 
@@ -102,21 +103,21 @@ export default function RestablecerPassword({ token }: { token: string }) {
           <p className="text-white/60 text-[14px] mb-6">Crea tu nueva contraseña.</p>
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <input
-              type="password"
+            <CampoPassword
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Nueva contraseña (mínimo 8 caracteres)"
-              className="w-full h-11 px-3 rounded-lg bg-white/[0.06] border border-white/15 text-white text-[14px] outline-none focus:border-cm-accent"
+              autoComplete="new-password"
+              inputClassName="w-full h-11 px-3 rounded-lg bg-white/[0.06] border border-white/15 text-white text-[14px] outline-none focus:border-cm-accent"
             />
-            <input
-              type="password"
+            <CampoPassword
               required
               value={confirmar}
               onChange={(e) => setConfirmar(e.target.value)}
               placeholder="Confirma tu contraseña"
-              className="w-full h-11 px-3 rounded-lg bg-white/[0.06] border border-white/15 text-white text-[14px] outline-none focus:border-cm-accent"
+              autoComplete="new-password"
+              inputClassName="w-full h-11 px-3 rounded-lg bg-white/[0.06] border border-white/15 text-white text-[14px] outline-none focus:border-cm-accent"
             />
             {error && <p className="text-red-400 text-[13px]">{error}</p>}
             <button
