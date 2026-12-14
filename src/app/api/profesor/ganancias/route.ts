@@ -23,7 +23,7 @@ export async function GET() {
       status: 'ACTIVA',
       reservado: false,
       fueraDeRed: false,
-      rol: { notIn: ['PROFESOR_FACILITADOR', 'ADMINISTRADOR'] },
+      rol: { notIn: ['PROFESOR_FACILITADOR', 'PROVEEDOR', 'ADMINISTRADOR'] },
       slotRestringido: { is: null },
     },
   });

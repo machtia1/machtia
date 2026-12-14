@@ -25,6 +25,7 @@ import {
   Landmark,
   type LucideIcon,
   Library,
+  Package,
   LayoutGrid,
   Megaphone,
   Menu,
@@ -52,11 +53,12 @@ import {
   type TipoCuenta,
 } from '@/lib/tipoCuenta';
 
-type Role = 'administrador' | 'profesor' | 'socio' | 'usuario' | 'asistente';
+type Role = 'administrador' | 'profesor' | 'proveedor' | 'socio' | 'usuario' | 'asistente';
 
 const TIPO_CUENTA_LABELS: Record<TipoCuenta, string> = {
   administrador: 'Administrador',
   profesor: 'Profesor',
+  proveedor: 'Proveedor',
   asistente: 'Asistente',
   asociado: 'Asociado',
   plus: 'Plus',
@@ -69,6 +71,8 @@ const ROLE_NOTES: Record<Role, string> = {
     'Sesión de Administrador: acceso completo a datos, estadísticas, aprobación de registros y notificaciones directas.',
   profesor:
     'Sesión de Profesor: puedes tomar los cursos de la plataforma y administrar tus propios cursos desde el Panel del Profesor.',
+  proveedor:
+    'Sesión de Proveedor: puedes tomar los cursos de la plataforma y subir tus recursos digitales a la Biblioteca desde el Panel del Proveedor.',
   socio: 'Sesión de Socio: puedes crear cursos o talleres dentro de tus Espacios Reservados.',
   usuario:
     'Sesión de Usuario: la opción de crear cursos aparece visible pero permanecerá inactiva hasta diciembre de 2026.',
@@ -117,7 +121,9 @@ function construirMenu(tipo: TipoCuenta): NavSection[] {
     ...(CON_MI_OFICINA.includes(tipo) ? [miOficina] : []),
     ...(tipo === 'profesor'
       ? [{ label: 'Panel del Profesor', href: '/home/panel-profesor', icon: GraduationCap } as NavSection]
-      : [red]),
+      : tipo === 'proveedor'
+        ? [{ label: 'Panel del Proveedor', href: '/home/panel-proveedor', icon: Package } as NavSection]
+        : [red]),
     { label: 'Cursos', href: '/home/cursos', icon: BookOpen },
     { label: 'Cursos Especiales', href: '/home/cursos-especiales', icon: Sparkles },
     { label: 'Talleres', href: '/home/talleres', icon: Wrench },
@@ -126,7 +132,7 @@ function construirMenu(tipo: TipoCuenta): NavSection[] {
       label: 'Biblioteca Digital',
       icon: Library,
       children: [
-        { label: 'Recursos Nativos', href: ph('recursos-nativos'), icon: Library },
+        { label: 'Recursos Nativos', href: '/home/biblioteca', icon: Library },
         { label: 'Recursos Externos', href: ph('recursos-externos'), icon: Library },
       ],
     },
@@ -172,7 +178,7 @@ interface SessionUser {
   nombre: string;
   apellido: string;
   correo: string;
-  rol: 'ADMINISTRADOR' | 'PROFESOR_FACILITADOR' | 'SOCIO' | 'USUARIO' | 'ASISTENTE_ADMINISTRATIVO';
+  rol: 'ADMINISTRADOR' | 'PROFESOR_FACILITADOR' | 'PROVEEDOR' | 'SOCIO' | 'USUARIO' | 'ASISTENTE_ADMINISTRATIVO';
   suscripcion?: string | null;
   linkInvitacion: string;
   fotoPerfilUrl: string | null;
@@ -210,6 +216,8 @@ function mapRol(rol: SessionUser['rol']): Role {
       return 'administrador';
     case 'PROFESOR_FACILITADOR':
       return 'profesor';
+    case 'PROVEEDOR':
+      return 'proveedor';
     case 'SOCIO':
       return 'socio';
     case 'ASISTENTE_ADMINISTRATIVO':

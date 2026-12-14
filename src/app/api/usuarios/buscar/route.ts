@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     fueraDeRed: false,
     reservado: false,
     // Los profesores no forman parte de la Red.
-    rol: { not: 'PROFESOR_FACILITADOR' },
+    rol: { notIn: ['PROFESOR_FACILITADOR', 'PROVEEDOR'] },
   };
 
   if (pais) where.pais = pais;

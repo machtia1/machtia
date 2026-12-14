@@ -7,6 +7,7 @@
 export type TipoCuenta =
   | 'administrador'
   | 'profesor'
+  | 'proveedor'
   | 'asistente'
   | 'asociado'
   | 'plus'
@@ -16,6 +17,7 @@ export type TipoCuenta =
 export function derivarTipoCuenta(rol: string | null | undefined, suscripcion: string | null | undefined): TipoCuenta {
   if (rol === 'ADMINISTRADOR') return 'administrador';
   if (rol === 'PROFESOR_FACILITADOR') return 'profesor';
+  if (rol === 'PROVEEDOR') return 'proveedor';
   if (rol === 'ASISTENTE_ADMINISTRATIVO') return 'asistente';
   if (rol === 'SOCIO') return 'asociado';
   switch (suscripcion) {

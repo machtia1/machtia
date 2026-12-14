@@ -19,6 +19,7 @@ interface Registro {
 const ROL: Record<string, string> = {
   ADMINISTRADOR: 'Administrador',
   PROFESOR_FACILITADOR: 'Profesor/Facilitador',
+  PROVEEDOR: 'Proveedor',
   SOCIO: 'Socio',
   USUARIO: 'Usuario',
   ASISTENTE_ADMINISTRATIVO: 'Administrativo/Operativo',

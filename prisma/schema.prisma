@@ -17,6 +17,7 @@ enum Rol {
   SOCIO
   USUARIO
   ASISTENTE_ADMINISTRATIVO
+  PROVEEDOR // sube recursos digitales a la Biblioteca (lo crea el Administrador)
 }
 
 enum Suscripcion {
@@ -129,6 +130,10 @@ model User {
   datosBancarios      DatosBancarios?
   compras             CompraCurso[]
   descargasCursos     DescargaCurso[]
+  recursosDigitales   RecursoDigital[]
+  recursosGuardados   RecursoGuardado[]
+  recursosObtenidos   RecursoObtenido[]
+  archivosCompartidos ArchivoCompartido[]
 
   // true si un Administrador la eliminó definitivamente de la Red de
   // Usuarios ("Eliminar definitivo + comprimir"). Conserva la cuenta
@@ -873,4 +878,112 @@ model CompraCurso {
 
   @@unique([usuarioId, cursoId])
   @@index([cursoId])
+}
+
+// ---------------------------------------------------------------------------
+// Biblioteca Digital (Etapa 2, dic 2026)
+// ---------------------------------------------------------------------------
+
+enum TipoRecurso {
+  EBOOK
+  AUDIOLIBRO
+  PLANTILLA
+  INFOGRAFIA
+  SOFTWARE
+  APLICACION
+}
+
+// Recurso digital que sube un Proveedor (o el Administrador). Gratis o de pago;
+// las compras directas todavía no están disponibles (el pago es una simulación
+// de capacitación), así que hoy solo se obtienen los gratis.
+model RecursoDigital {
+  id          String      @id @default(cuid())
+  proveedorId String
+  proveedor   User        @relation(fields: [proveedorId], references: [id], onDelete: Cascade)
+
+  tipo        TipoRecurso
+  // Texto corto junto al tipo en la tarjeta: "PDF", "Windows 11", "4 h", "Android"…
+  formato     String
+  titulo      String
+  descripcion String      @default("")
+  portadaUrl  String?
+  trailerUrl  String?
+
+  // Ficha técnica
+  sistemaOperativo String?
+  dispositivo      String?
+  licencia         String?
+  requerimientos   String?
+
+  // Desarrollador y soporte
+  desarrollador  String?
+  soporteTexto   String?
+  soporteCorreo  String?
+  soporteChatUrl String?
+
+  gratis       Boolean  @default(true)
+  precio       Decimal? @db.Decimal(10, 2)
+  // "por 12 meses", "pago único"…
+  vigenciaTexto String?
+
+  // Archivo que se descarga (hasta 1 GB).
+  archivoUrl    String?
+  archivoNombre String?
+  archivoTamano Int      @default(0)
+
+  destacado     Boolean  @default(false)
+  activo        Boolean  @default(false)
+  borrador      Boolean  @default(true)
+  ocultoPorAdmin Boolean @default(false)
+
+  guardados RecursoGuardado[]
+  obtenidos RecursoObtenido[]
+
+  creadoEn      DateTime @default(now())
+  actualizadoEn DateTime @updatedAt
+
+  @@index([activo, tipo])
+  @@index([proveedorId])
+}
+
+// Corazón: recursos que la persona marcó como "Me gusta" (pestaña Guardados).
+model RecursoGuardado {
+  id        String         @id @default(cuid())
+  usuarioId String
+  usuario   User           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  recursoId String
+  recurso   RecursoDigital @relation(fields: [recursoId], references: [id], onDelete: Cascade)
+  creadoEn  DateTime       @default(now())
+
+  @@unique([usuarioId, recursoId])
+  @@index([usuarioId])
+}
+
+// "Mis compras": recursos comprados o descargados (los gratis, al descargarlos).
+model RecursoObtenido {
+  id        String         @id @default(cuid())
+  usuarioId String
+  usuario   User           @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  recursoId String
+  recurso   RecursoDigital @relation(fields: [recursoId], references: [id], onDelete: Cascade)
+  creadoEn  DateTime       @default(now())
+
+  @@unique([usuarioId, recursoId])
+  @@index([usuarioId])
+}
+
+// "Compartir": archivo que una persona aporta al repositorio. La función está
+// construida pero deshabilitada (src/lib/biblioteca.ts → COMPARTIR_ACTIVO).
+model ArchivoCompartido {
+  id          String   @id @default(cuid())
+  usuarioId   String
+  usuario     User     @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  titulo      String
+  descripcion String   @default("")
+  archivoUrl  String
+  archivoNombre String
+  archivoTamano Int    @default(0)
+  creadoEn    DateTime @default(now())
+
+  @@index([usuarioId])
 }

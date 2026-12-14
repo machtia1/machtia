@@ -26,7 +26,7 @@ export function verifySession(token: string): SessionPayload | null {
   }
 }
 
-export type DashboardRole = 'administrador' | 'profesor' | 'socio' | 'usuario' | 'asistente';
+export type DashboardRole = 'administrador' | 'profesor' | 'proveedor' | 'socio' | 'usuario' | 'asistente';
 
 /** Convierte el enum Rol de Prisma (BD) al formato corto que usa el Dashboard. */
 export function mapRolToDashboard(rol: string): DashboardRole {
@@ -35,6 +35,8 @@ export function mapRolToDashboard(rol: string): DashboardRole {
       return 'administrador';
     case 'PROFESOR_FACILITADOR':
       return 'profesor';
+    case 'PROVEEDOR':
+      return 'proveedor';
     case 'SOCIO':
       return 'socio';
     case 'ASISTENTE_ADMINISTRATIVO':
