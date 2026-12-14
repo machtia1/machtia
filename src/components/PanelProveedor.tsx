@@ -86,11 +86,11 @@ export default function PanelProveedor() {
     fetch('/api/auth/me')
       .then((r) => r.json())
       .then((d) => {
-        if (!d.user) return router.push('/');
+        if (!d.user) return router.push('/login');
         if (d.user.rol !== 'PROVEEDOR' && d.user.rol !== 'ADMINISTRADOR') return router.replace('/home');
         setYo(d.user);
       })
-      .catch(() => router.push('/'));
+      .catch(() => router.push('/login'));
   }, [router]);
 
   const cargar = useCallback(async () => {

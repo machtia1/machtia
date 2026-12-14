@@ -41,7 +41,7 @@ export default function BibliotecaTienda() {
       if (soloGratis) p.set('gratis', '1');
       const res = await fetch(`/api/biblioteca?${p.toString()}`);
       if (res.status === 401) {
-        window.location.href = '/';
+        window.location.href = '/login';
         return;
       }
       const d = (await res.json()) as Respuesta;

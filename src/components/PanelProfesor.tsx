@@ -65,7 +65,7 @@ export default function PanelProfesor({ user, seccionInicial = 'cursos' }: { use
 
   async function cerrarSesion() {
     await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/');
+    router.push('/login');
     router.refresh();
   }
 

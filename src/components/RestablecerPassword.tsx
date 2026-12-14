@@ -50,7 +50,7 @@ export default function RestablecerPassword({ token }: { token: string }) {
         return;
       }
       setListo(true);
-      setTimeout(() => router.push('/'), 2000);
+      setTimeout(() => router.push('/login'), 2000);
     } catch {
       setError('Error de conexión, intenta de nuevo');
     } finally {

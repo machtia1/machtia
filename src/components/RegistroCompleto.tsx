@@ -244,7 +244,7 @@ export default function RegistroCompleto({ token }: { token: string }) {
               : 'Un administrador va a revisar tu comprobante de pago y activar tu cuenta pronto. Te avisaremos por correo en cuanto esté lista.'}
           </p>
           <button
-            onClick={() => router.push('/')}
+            onClick={() => router.push('/login')}
             className="h-11 px-6 rounded-2xl bg-gradient-to-br from-[#38bdf8] to-[#6366f1] text-white text-[14px] font-bold shadow-[0_8px_22px_rgba(56,189,248,0.3)]"
           >
             Ir al inicio

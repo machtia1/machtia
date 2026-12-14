@@ -53,7 +53,7 @@ export default function BibliotecaDetalle({ id }: { id: string }) {
   useEffect(() => {
     fetch(`/api/biblioteca/${id}`)
       .then(async (res) => {
-        if (res.status === 401) return router.push('/');
+        if (res.status === 401) return router.push('/login');
         const d = await res.json();
         if (!res.ok) setError(d.error ?? 'Este recurso no está disponible.');
         else setR(d.recurso);

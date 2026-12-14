@@ -23,8 +23,8 @@ function useYo(): Yo | null {
   useEffect(() => {
     fetch('/api/auth/me')
       .then((r) => r.json())
-      .then((d) => (d.user ? setYo(d.user) : router.push('/')))
-      .catch(() => router.push('/'));
+      .then((d) => (d.user ? setYo(d.user) : router.push('/login')))
+      .catch(() => router.push('/login'));
   }, [router]);
   return yo;
 }

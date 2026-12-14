@@ -246,7 +246,7 @@ export default function Dashboard() {
       .then((res) => res.json())
       .then((data) => {
         if (!data.user) {
-          router.push('/');
+          router.push('/login');
           return;
         }
         setUser(data.user);
@@ -288,7 +288,7 @@ export default function Dashboard() {
   async function handleLogout(e: React.MouseEvent) {
     e.preventDefault();
     await fetch('/api/auth/logout', { method: 'POST' });
-    router.push('/');
+    router.push('/login');
     router.refresh();
   }
 
@@ -590,7 +590,7 @@ export default function Dashboard() {
                   <a className="block px-3 py-2 text-[13px] rounded-md hover:bg-[#F4F6FB]">Enlazar Facebook</a>
                   <a className="block px-3 py-2 text-[13px] rounded-md hover:bg-[#F4F6FB]">Enlazar Instagram</a>
                   <a
-                    href="/"
+                    href="/login"
                     onClick={handleLogout}
                     className="block px-3 py-2 text-[13px] rounded-md hover:bg-[#F4F6FB] text-red-600"
                   >

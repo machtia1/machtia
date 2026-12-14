@@ -69,7 +69,7 @@ export default function VantageLogin() {
 
       {/* ---------- HEADER ---------- */}
       <header className="header">
-        <a href="#" className="brand" aria-label="Machtia — inicio">
+        <a href="/" className="brand" aria-label="Machtia — inicio">
           <img
             src="/brand/logo-lockup-white.png"
             alt="Machtia"

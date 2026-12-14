@@ -10,7 +10,7 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
   const session = token ? verifySession(token) : null;
 
   if (!session) {
-    redirect('/');
+    redirect('/login');
   }
 
   // Aviso de bloqueo por falta de pago (se apaga en src/lib/bloqueoPago.ts).
