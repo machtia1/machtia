@@ -2,9 +2,13 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import ChunkErrorGuard from '@/components/ChunkErrorGuard';
 import BloqueoTemporal from '@/components/BloqueoTemporal';
+import bloqueoConfig from '../../bloqueo.json';
 
-// Bloqueo temporal de todo el sitio. true = bloqueado, false = normal.
-const BLOQUEO_ACTIVO = false;
+// Bloqueo de todo el sitio (incluida la página informativa de la raíz).
+// Se enciende/apaga en UN solo lugar: el archivo bloqueo.json de la raíz del
+// proyecto ("activo": true = bloqueado, false = normal). next.config.mjs lee el
+// mismo archivo para bloquear también la página informativa.
+const BLOQUEO_ACTIVO = bloqueoConfig.activo === true;
 
 // Dirección pública del sitio: hace falta para que la imagen de vista previa
 // (WhatsApp, Facebook, etc.) lleve una dirección completa. Usa la misma

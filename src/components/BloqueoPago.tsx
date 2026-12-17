@@ -73,7 +73,7 @@ export default function BloqueoPago() {
           SISTEMA BLOQUEADO POR FALTA DE PAGO
         </h1>
         <p id="bloqueo-pago-texto" style={{ margin: 0, fontSize: '15px', lineHeight: 1.5 }}>
-          Servicio suspendido por falta de pago. Por favor contacte al administrador.
+          Lo sentimos, queridos usuarios. El sistema se encuentra temporalmente bloqueado por falta de pago. Se reactivará en cuanto se regularice.
         </p>
       </div>
     </div>

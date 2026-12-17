@@ -1,14 +1,16 @@
 /**
- * Pantalla de bloqueo temporal (30 oct 2026).
- * Se activa/desactiva con BLOQUEO_ACTIVO en src/app/layout.tsx.
- * No toca base de datos ni datos de nadie.
+ * Pantalla de bloqueo de todo el sitio: SISTEMA BLOQUEADO POR FALTA DE PAGO.
+ * Se activa/desactiva con "activo" en bloqueo.json (raíz del proyecto).
+ * Reemplaza por completo lo que se ve: no hay nada que tocar. No toca la base
+ * de datos, las regalías, los correos ni ningún dato de nadie.
  */
 export default function BloqueoTemporal() {
   return (
     <div
       role="alertdialog"
       aria-modal="true"
-      aria-label="Sitio temporalmente bloqueado"
+      aria-labelledby="bloqueo-titulo"
+      aria-describedby="bloqueo-texto"
       style={{
         position: 'fixed',
         inset: 0,
@@ -19,13 +21,14 @@ export default function BloqueoTemporal() {
         justifyContent: 'center',
         padding: '16px',
         overflow: 'hidden',
+        touchAction: 'none',
       }}
     >
       <div
         style={{
           background: '#ffffff',
           color: '#1f2937',
-          maxWidth: '440px',
+          maxWidth: '460px',
           width: '100%',
           borderRadius: '16px',
           padding: '32px 24px',
@@ -36,6 +39,7 @@ export default function BloqueoTemporal() {
       >
         <div style={{ fontSize: '48px', lineHeight: 1 }} aria-hidden="true">⚠️</div>
         <h1
+          id="bloqueo-titulo"
           style={{
             margin: '16px 0 8px',
             fontSize: '22px',
@@ -44,10 +48,10 @@ export default function BloqueoTemporal() {
             letterSpacing: '0.02em',
           }}
         >
-          SITIO TEMPORALMENTE BLOQUEADO
+          SISTEMA BLOQUEADO POR FALTA DE PAGO
         </h1>
-        <p style={{ margin: 0, fontSize: '15px', lineHeight: 1.5 }}>
-          Servicio suspendido temporalmente. Por favor contacte al administrador.
+        <p id="bloqueo-texto" style={{ margin: 0, fontSize: '15px', lineHeight: 1.5 }}>
+          Lo sentimos, queridos usuarios. El sistema se encuentra temporalmente bloqueado por falta de pago. Se reactivará en cuanto se regularice.
         </p>
       </div>
     </div>
